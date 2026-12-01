@@ -1,0 +1,3197 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SISTEMA DE GESTÃO E INSPEÇÃO DE ESCADAS - SESMT</title>
+    
+    <!-- Bibliotecas CDN: Leitura e Exportação de Excel (SheetJS) e Utilitários -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <style>
+        /* ==========================================================================
+           PALETA DE CORES CORPORATIVA: AZUL-MARINHO, VERDE APROVAÇÃO E VERMELHO
+           ========================================================================== */
+        :root {
+            --navy-darkest: #071026;
+            --navy-900: #0f1f3d;
+            --navy-800: #1b2e56;
+            --navy-700: #254077;
+            --navy-600: #31549c;
+            --navy-light: #edf2f9;
+
+            --danger-red: #c52222;
+            --danger-red-dark: #8f1313;
+            --danger-bg: #fef2f2;
+            --danger-border: #fca5a5;
+
+            --success-green: #16a34a;
+            --success-green-dark: #15803d;
+            --success-bg: #f0fdf4;
+            --success-border: #86efac;
+
+            --warning-amber: #d97706;
+            --warning-bg: #fffbeb;
+
+            --gray-50: #f8fafc;
+            --gray-100: #f1f5f9;
+            --gray-200: #e2e8f0;
+            --gray-300: #cbd5e1;
+            --gray-500: #64748b;
+            --gray-700: #334155;
+            --gray-900: #0f172a;
+
+            --white: #ffffff;
+            --radius-md: 8px;
+            --radius-lg: 12px;
+            --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.12);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--gray-100);
+            color: var(--gray-900);
+            line-height: 1.5;
+            padding-bottom: 70px;
+        }
+
+        /* TELA DE LOGIN OBRIGATÓRIA */
+        #loginScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(135deg, var(--navy-darkest) 0%, var(--navy-900) 50%, var(--navy-800) 100%);
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+        }
+
+        .login-card {
+            background: var(--white);
+            border-radius: var(--radius-lg);
+            width: 100%;
+            max-width: 440px;
+            padding: 2.2rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .login-header {
+            text-align: center;
+            margin-bottom: 1.8rem;
+        }
+
+        .login-logo {
+            width: 56px;
+            height: 56px;
+            background: var(--navy-900);
+            color: white;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 0.8rem auto;
+        }
+
+        .login-header h1 {
+            font-size: 1.25rem;
+            font-weight: 900;
+            color: var(--navy-900);
+            letter-spacing: -0.01em;
+            text-transform: uppercase;
+        }
+
+        .login-header p {
+            font-size: 0.82rem;
+            color: var(--gray-500);
+            margin-top: 0.25rem;
+        }
+
+        .login-profiles-hint {
+            margin-top: 1.4rem;
+            padding: 0.75rem;
+            background: var(--gray-50);
+            border-radius: var(--radius-md);
+            font-size: 0.72rem;
+            color: var(--gray-700);
+            border: 1px dashed var(--gray-300);
+        }
+
+        /* HEADER AZUL MARINHO */
+        .app-header {
+            background: linear-gradient(135deg, var(--navy-darkest), var(--navy-800));
+            color: var(--white);
+            padding: 1.1rem 1rem;
+            box-shadow: var(--shadow-md);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-content {
+            max-width: 1100px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+
+        .header-logo-group {
+            display: flex;
+            align-items: center;
+            gap: 0.9rem;
+        }
+
+        .logo-symbol {
+            background: var(--white);
+            color: var(--navy-900);
+            width: 42px;
+            height: 42px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .header-titles h1 {
+            font-size: 1.12rem;
+            font-weight: 800;
+            letter-spacing: -0.01em;
+            text-transform: uppercase;
+        }
+
+        .header-titles p {
+            font-size: 0.78rem;
+            color: var(--gray-300);
+        }
+
+        .user-nav-box {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+
+        .user-badge {
+            background: rgba(255, 255, 255, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            padding: 0.35rem 0.75rem;
+            border-radius: 999px;
+            font-size: 0.74rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+
+        .btn-logout {
+            background: transparent;
+            color: var(--gray-300);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 0.35rem 0.7rem;
+            border-radius: 6px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            cursor: pointer;
+            text-transform: uppercase;
+        }
+
+        .btn-logout:hover {
+            color: white;
+            border-color: white;
+        }
+
+        /* CONTAINER E CARDS */
+        .container {
+            max-width: 1100px;
+            margin: 1.5rem auto;
+            padding: 0 1rem;
+        }
+
+        .card {
+            background: var(--white);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--gray-200);
+            box-shadow: var(--shadow-sm);
+            margin-bottom: 1.4rem;
+            overflow: hidden;
+        }
+
+        .card-header {
+            background-color: var(--white);
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid var(--gray-200);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-left: 5px solid var(--navy-800);
+        }
+
+        .card-header.danger-accent { border-left-color: var(--danger-red); }
+        .card-header.success-accent { border-left-color: var(--success-green); }
+
+        .card-title {
+            font-size: 0.95rem;
+            font-weight: 800;
+            color: var(--navy-900);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.02em;
+        }
+
+        .card-body { padding: 1.25rem; }
+
+        /* GRIDS RESPONSIVOS */
+        .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
+        .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
+        .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1rem; }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+        }
+
+        .form-group.full { grid-column: 1 / -1; }
+
+        label {
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--navy-800);
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 0.65rem 0.8rem;
+            font-size: 0.9rem;
+            border: 1px solid var(--gray-300);
+            border-radius: var(--radius-md);
+            background-color: var(--white);
+            color: var(--gray-900);
+            transition: all 0.2s;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--navy-700);
+            box-shadow: 0 0 0 3px rgba(37, 64, 119, 0.15);
+        }
+
+        input[readonly] {
+            background-color: var(--gray-100);
+            color: var(--gray-700);
+            font-weight: 600;
+        }
+
+        /* SELEÇÃO DO RESULTADO DA INSPEÇÃO */
+        .result-selector-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.2rem;
+        }
+
+        .result-card-option {
+            border: 2px solid var(--gray-300);
+            border-radius: var(--radius-lg);
+            padding: 1.3rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: center;
+            background: var(--white);
+        }
+
+        .result-card-option:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .result-card-option input[type="radio"] {
+            display: none;
+        }
+
+        .result-card-option.opt-aprovada.selected {
+            border-color: var(--success-green);
+            background: var(--success-bg);
+            box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.2);
+        }
+
+        .result-card-option.opt-reprovada.selected {
+            border-color: var(--danger-red);
+            background: var(--danger-bg);
+            box-shadow: 0 0 0 3px rgba(197, 34, 34, 0.2);
+        }
+
+        .result-title {
+            font-size: 1.1rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            margin-bottom: 0.3rem;
+        }
+
+        .result-desc {
+            font-size: 0.78rem;
+            color: var(--gray-500);
+            font-weight: 600;
+        }
+
+        /* CAIXA DE IMPORTAÇÃO EXCEL */
+        .excel-box {
+            background: var(--navy-light);
+            border: 1px dashed var(--navy-700);
+            padding: 1rem;
+            border-radius: var(--radius-md);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .btn-excel {
+            background: var(--navy-800);
+            color: var(--white);
+            padding: 0.55rem 1rem;
+            border-radius: var(--radius-md);
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+            border: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .btn-excel:hover { background: var(--navy-900); }
+
+        /* BUSCA RÁPIDA DE LOTE */
+        .search-box-wrap { display: flex; gap: 0.5rem; }
+        .search-btn {
+            background: var(--navy-800);
+            color: white;
+            border: none;
+            padding: 0 1.2rem;
+            border-radius: var(--radius-md);
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .search-btn:hover { background: var(--navy-900); }
+
+        /* TOGGLE DE DECISÃO SIM / NÃO */
+        .toggle-decision { display: flex; gap: 0.75rem; margin-top: 0.35rem; }
+        .decision-label { flex: 1; cursor: pointer; }
+        .decision-label input[type="radio"] { display: none; }
+        .decision-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
+            padding: 0.65rem;
+            border-radius: var(--radius-md);
+            font-weight: 700;
+            font-size: 0.88rem;
+            border: 2px solid var(--gray-300);
+            background-color: var(--white);
+            color: var(--gray-700);
+            transition: all 0.15s ease;
+            text-align: center;
+        }
+        .decision-label input[type="radio"]:checked + .decision-btn.btn-nao {
+            background-color: var(--gray-200);
+            border-color: var(--gray-500);
+            color: var(--navy-900);
+        }
+        .decision-label input[type="radio"]:checked + .decision-btn.btn-sim {
+            background-color: var(--danger-red);
+            border-color: var(--danger-red);
+            color: var(--white);
+            box-shadow: 0 3px 6px rgba(197, 34, 34, 0.3);
+        }
+
+        /* ÁREA CONDICIONAL DE AVARIAS */
+        .avaria-content {
+            display: none;
+            margin-top: 1rem;
+            padding: 1.1rem;
+            background-color: var(--danger-bg);
+            border: 1px dashed var(--danger-border);
+            border-radius: var(--radius-md);
+        }
+        .avaria-content.visible { display: block; animation: fadeIn 0.25s ease; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .chip-container { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0; }
+        .defect-chip {
+            background: var(--white);
+            border: 1px solid var(--danger-border);
+            color: var(--danger-red-dark);
+            padding: 0.3rem 0.65rem;
+            font-size: 0.72rem;
+            font-weight: 700;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .defect-chip:hover { background: var(--danger-red); color: var(--white); }
+
+        /* UPLOAD DE FOTOS COM PREVIEW */
+        .btn-upload-file {
+            width: 100%;
+            padding: 0.7rem;
+            border: 2px dashed var(--navy-700);
+            background-color: var(--white);
+            color: var(--navy-800);
+            font-weight: 700;
+            border-radius: var(--radius-md);
+            text-align: center;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            margin-top: 0.6rem;
+            font-size: 0.85rem;
+        }
+        .btn-upload-file:hover { background: var(--navy-light); }
+
+        .photo-preview-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(85px, 1fr));
+            gap: 0.6rem;
+            margin-top: 0.6rem;
+        }
+
+        .photo-thumb-container {
+            position: relative;
+            width: 100%;
+            padding-top: 100%;
+            border-radius: var(--radius-md);
+            overflow: hidden;
+            border: 1px solid var(--gray-300);
+            background: var(--gray-200);
+        }
+
+        .photo-thumb-container img {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .btn-remove-thumb {
+            position: absolute;
+            top: 3px;
+            right: 3px;
+            background: var(--danger-red);
+            color: #fff;
+            border: none;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        /* ASSINATURA CANVAS */
+        .signature-canvas {
+            width: 100%;
+            height: 140px;
+            background: #ffffff;
+            border: 1px solid var(--gray-300);
+            border-radius: var(--radius-md);
+            touch-action: none;
+            cursor: crosshair;
+        }
+
+        /* STATUS BANNER */
+        .status-alert-box {
+            padding: 1.1rem;
+            border-radius: var(--radius-lg);
+            margin-bottom: 1.4rem;
+            text-align: center;
+            font-weight: 800;
+            text-transform: uppercase;
+        }
+        .status-alert-box.no-damage { background: var(--gray-200); color: var(--gray-700); }
+        .status-alert-box.reproved { background: var(--danger-red); color: var(--white); box-shadow: 0 4px 10px rgba(197, 34, 34, 0.25); }
+        .status-alert-box.approved { background: var(--success-green); color: var(--white); box-shadow: 0 4px 10px rgba(22, 163, 74, 0.25); }
+
+        /* PAINEL DE BOTÕES */
+        .actions-panel {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            justify-content: center;
+            margin-top: 1.5rem;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.9rem 1.6rem;
+            font-size: 0.95rem;
+            font-weight: 800;
+            border-radius: var(--radius-md);
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-transform: uppercase;
+            letter-spacing: 0.02em;
+        }
+
+        .btn-danger { background: var(--danger-red); color: var(--white); }
+        .btn-danger:hover:not(:disabled) { background: var(--danger-red-dark); transform: translateY(-2px); }
+
+        .btn-success { background: var(--success-green); color: var(--white); }
+        .btn-success:hover:not(:disabled) { background: var(--success-green-dark); transform: translateY(-2px); }
+
+        .btn-navy { background: var(--navy-800); color: var(--white); }
+        .btn-navy:hover { background: var(--navy-900); transform: translateY(-2px); }
+
+        .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+        /* MODAL E FORMATO DE IMPRESSÃO A4 */
+        #reportModal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(7, 16, 38, 0.85);
+            z-index: 2000;
+            overflow-y: auto;
+            padding: 1rem 0.5rem;
+        }
+
+        .modal-container {
+            max-width: 840px;
+            margin: 0 auto;
+            background: var(--gray-200);
+            border-radius: var(--radius-md);
+            overflow: hidden;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+        }
+
+        .modal-toolbar {
+            background: var(--navy-900);
+            color: var(--white);
+            padding: 0.8rem 1.25rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 20;
+        }
+
+        .modal-toolbar-btns { display: flex; gap: 0.5rem; }
+        .btn-tool {
+            padding: 0.5rem 0.9rem;
+            font-size: 0.8rem;
+            font-weight: 700;
+            border-radius: 4px;
+            border: none;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+        .btn-tool-close { background: var(--gray-700); color: white; }
+        .btn-tool-print { background: var(--navy-700); color: white; }
+        .btn-tool-pdf   { background: var(--danger-red); color: white; }
+
+        .printable-report { padding: 12px; box-sizing: border-box; background: var(--gray-200); }
+
+        .doc-page {
+            width: 100%;
+            max-width: 794px;
+            min-height: 1115px;
+            background: #ffffff;
+            box-sizing: border-box;
+            padding: 24px 30px;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12);
+            overflow: hidden;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            margin: 0 auto 16px auto;
+        }
+
+        .screen-page-divider {
+            text-align: center;
+            margin: 10px 0;
+            padding: 5px;
+            background: var(--navy-light);
+            color: var(--navy-800);
+            font-weight: 800;
+            font-size: 0.72rem;
+            border: 1px dashed var(--navy-600);
+            border-radius: 4px;
+            letter-spacing: 0.05em;
+        }
+
+        .doc-header {
+            border-bottom: 2.5px solid var(--navy-900);
+            padding-bottom: 0.35rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.45rem;
+        }
+
+        .doc-brand { display: flex; align-items: center; gap: 0.6rem; }
+        .doc-brand-icon {
+            background: var(--navy-900);
+            color: white;
+            width: 38px;
+            height: 38px;
+            font-weight: 900;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+        }
+
+        .doc-title-area h2 {
+            font-size: 1.05rem;
+            font-weight: 900;
+            color: var(--navy-900);
+            text-transform: uppercase;
+            line-height: 1.1;
+        }
+
+        .doc-title-area p { font-size: 0.7rem; font-weight: 700; color: var(--danger-red); }
+
+        .doc-reproval-banner {
+            background: var(--danger-red);
+            color: var(--white);
+            text-align: center;
+            padding: 0.35rem;
+            font-size: 0.98rem;
+            font-weight: 900;
+            letter-spacing: 0.05em;
+            margin: 0.4rem 0;
+            border-radius: 4px;
+        }
+
+        .doc-approval-banner {
+            background: var(--success-green);
+            color: var(--white);
+            text-align: center;
+            padding: 0.35rem;
+            font-size: 0.98rem;
+            font-weight: 900;
+            letter-spacing: 0.05em;
+            margin: 0.4rem 0;
+            border-radius: 4px;
+        }
+
+        .doc-section-title {
+            font-size: 0.78rem;
+            font-weight: 800;
+            color: var(--navy-900);
+            background: var(--gray-100);
+            border-left: 4px solid var(--navy-800);
+            padding: 0.18rem 0.4rem;
+            margin: 0.4rem 0 0.25rem 0;
+            text-transform: uppercase;
+        }
+
+        .doc-table { width: 100%; border-collapse: collapse; font-size: 7.9pt; margin-bottom: 0.35rem; }
+        .doc-table th, .doc-table td { border: 1px solid var(--gray-300); padding: 0.26rem 0.4rem; text-align: left; }
+        .doc-table th { background: var(--gray-100); color: var(--navy-900); font-weight: 800; width: 22%; }
+
+        .doc-quote-box {
+            background: var(--gray-50);
+            border: 1px solid var(--gray-300);
+            border-left: 4px solid var(--danger-red);
+            padding: 0.4rem 0.6rem;
+            font-size: 8pt;
+            text-align: justify;
+            margin-bottom: 0.35rem;
+        }
+
+        .doc-defects-list { list-style: none; padding: 0; margin: 0.25rem 0; }
+        .doc-defects-list li {
+            position: relative;
+            padding-left: 1.1rem;
+            margin-bottom: 0.22rem;
+            font-size: 8pt;
+            font-weight: 600;
+            color: var(--danger-red-dark);
+        }
+        .doc-defects-list li::before {
+            content: "✖";
+            position: absolute;
+            left: 0;
+            color: var(--danger-red);
+            font-weight: bold;
+        }
+
+        .doc-photo-grid { display: grid; gap: 10px; margin: 0.4rem 0; }
+        .doc-photo-item {
+            border: 1.5px solid var(--gray-300);
+            padding: 5px;
+            background: #fff;
+            text-align: center;
+            border-radius: 6px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            display: flex;
+            flex-direction: column;
+        }
+        .doc-photo-item img {
+            width: 100%;
+            object-fit: cover;
+            border-radius: 4px;
+            display: block;
+            background-color: #f1f5f9;
+        }
+        .doc-photo-item span {
+            font-size: 7.4pt;
+            font-weight: 800;
+            color: var(--navy-900);
+            display: block;
+            margin-top: 4px;
+            text-transform: uppercase;
+        }
+
+        .doc-signature-single-wrap {
+            margin-top: auto;
+            padding-top: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .doc-sign-single-box {
+            width: 380px;
+            max-width: 90%;
+            text-align: center;
+            border-top: 2px solid var(--navy-900);
+            padding-top: 0.35rem;
+            font-size: 7.8pt;
+        }
+        .sign-preview-img { max-height: 48px; max-width: 100%; display: block; margin: 0 auto 3px auto; }
+
+        @media (max-width: 640px) {
+            .grid-2, .grid-3, .grid-4, .result-selector-grid { grid-template-columns: 1fr; }
+            .doc-page { padding: 16px; min-height: auto; box-shadow: none; margin-bottom: 12px; }
+        }
+
+        @media print {
+            body { background: white !important; padding: 0 !important; }
+            .app-header, .container, .modal-toolbar, .screen-page-divider, #bancoInspecoesModal, #prontuarioModal, #loginScreen { display: none !important; }
+            #reportModal { display: block !important; position: static !important; padding: 0 !important; background: white !important; }
+            .modal-container { box-shadow: none !important; max-width: 100% !important; margin: 0 !important; background: white !important; }
+            .printable-report { padding: 0 !important; background: white !important; }
+            .doc-page {
+                width: 100% !important;
+                max-width: 100% !important;
+                height: 275mm !important;
+                min-height: 275mm !important;
+                max-height: 275mm !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                box-shadow: none !important;
+                page-break-after: always !important;
+                break-after: page !important;
+            }
+            @page { size: A4 portrait; margin: 10mm 12mm; }
+        }
+
+        /* ==========================================================================
+           MODAL BANCO DE INSPEÇÕES & DASHBOARD EXECUTIVO
+           ========================================================================== */
+        #bancoInspecoesModal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: #f8fafc;
+            z-index: 1200;
+            overflow-y: auto;
+            flex-direction: column;
+        }
+
+        .banco-header {
+            background: linear-gradient(135deg, var(--navy-darkest), var(--navy-800));
+            color: var(--white);
+            padding: 1rem 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            box-shadow: var(--shadow-md);
+        }
+
+        .banco-content {
+            max-width: 1350px;
+            width: 100%;
+            margin: 1.5rem auto;
+            padding: 0 1.2rem;
+        }
+
+        /* DASHBOARD EXECUTIVO */
+        .exec-kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .kpi-box {
+            background: var(--white);
+            border-radius: var(--radius-md);
+            border: 1px solid var(--gray-200);
+            padding: 1.1rem;
+            box-shadow: var(--shadow-sm);
+            border-top: 4px solid var(--navy-700);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .kpi-box.green { border-top-color: var(--success-green); }
+        .kpi-box.red { border-top-color: var(--danger-red); }
+        .kpi-box.amber { border-top-color: var(--warning-amber); }
+
+        .kpi-label { font-size: 0.74rem; font-weight: 800; color: var(--gray-500); text-transform: uppercase; }
+        .kpi-number { font-size: 1.8rem; font-weight: 900; color: var(--navy-900); margin: 0.3rem 0; line-height: 1; }
+        .kpi-sub { font-size: 0.72rem; color: var(--gray-700); font-weight: 600; }
+
+        /* PAINEL DE GRÁFICOS VISUAIS */
+        .charts-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 1.2rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .chart-card {
+            background: var(--white);
+            border-radius: var(--radius-md);
+            border: 1px solid var(--gray-200);
+            padding: 1.2rem;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .chart-card h4 {
+            font-size: 0.85rem;
+            font-weight: 800;
+            color: var(--navy-900);
+            text-transform: uppercase;
+            margin-bottom: 0.8rem;
+        }
+
+        .progress-bar-wrap {
+            margin-bottom: 0.6rem;
+        }
+
+        .progress-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.74rem;
+            font-weight: 700;
+            color: var(--gray-700);
+            margin-bottom: 0.2rem;
+        }
+
+        .progress-bar-bg {
+            width: 100%;
+            height: 8px;
+            background: var(--gray-200);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            border-radius: 999px;
+        }
+
+        /* TABELA PRINCIPAL */
+        .table-wrap {
+            background: var(--white);
+            border-radius: var(--radius-md);
+            border: 1px solid var(--gray-200);
+            box-shadow: var(--shadow-sm);
+            overflow-x: auto;
+        }
+
+        .banco-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.82rem;
+            text-align: left;
+        }
+
+        .banco-table th {
+            background: var(--navy-light);
+            color: var(--navy-900);
+            font-weight: 800;
+            padding: 0.75rem 0.9rem;
+            border-bottom: 2px solid var(--gray-300);
+            text-transform: uppercase;
+            font-size: 0.72rem;
+        }
+
+        .banco-table td {
+            padding: 0.75rem 0.9rem;
+            border-bottom: 1px solid var(--gray-200);
+            vertical-align: middle;
+        }
+
+        .banco-table tr:hover { background-color: #f8fafc; }
+
+        .status-badge {
+            display: inline-block;
+            padding: 0.25rem 0.6rem;
+            border-radius: 999px;
+            font-size: 0.7rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+        .status-badge.aprovada { background: #dcfce7; color: #15803d; }
+        .status-badge.reprovada { background: #fee2e2; color: #b91c1c; }
+        .status-badge.bloqueada { background: #fef3c7; color: #b45309; }
+        .status-badge.descartada { background: #e2e8f0; color: #475569; }
+
+        .btn-lupa {
+            background: var(--navy-800);
+            color: white;
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-lupa:hover { background: var(--navy-900); transform: scale(1.05); }
+
+        /* ==========================================================================
+           MODAL PRONTUÁRIO ELETRÔNICO COMPLETO (5 ABAS)
+           ========================================================================== */
+        #prontuarioModal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(7, 16, 38, 0.88);
+            z-index: 2500;
+            overflow-y: auto;
+            padding: 1.5rem 0.5rem;
+        }
+
+        .prontuario-container {
+            max-width: 950px;
+            margin: 0 auto;
+            background: var(--white);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .prontuario-header {
+            background: var(--navy-900);
+            color: white;
+            padding: 1.2rem 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .prontuario-tabs {
+            display: flex;
+            background: var(--navy-light);
+            border-bottom: 2px solid var(--gray-300);
+            overflow-x: auto;
+        }
+
+        .tab-btn {
+            padding: 0.9rem 1.3rem;
+            font-size: 0.82rem;
+            font-weight: 800;
+            color: var(--gray-700);
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 0.02em;
+            border-bottom: 3px solid transparent;
+            white-space: nowrap;
+        }
+
+        .tab-btn.active {
+            color: var(--navy-900);
+            border-bottom-color: var(--navy-800);
+            background: var(--white);
+        }
+
+        .prontuario-body {
+            padding: 1.5rem;
+            background: var(--white);
+        }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.2s ease; }
+
+        /* LINHA DO TEMPO RASTREABILIDADE */
+        .timeline-box {
+            position: relative;
+            padding-left: 2rem;
+        }
+        .timeline-entry {
+            position: relative;
+            padding-bottom: 1.8rem;
+            border-left: 2px solid var(--navy-700);
+            padding-left: 1.4rem;
+        }
+        .timeline-entry:last-child {
+            border-left-color: transparent;
+            padding-bottom: 0;
+        }
+        .timeline-node {
+            position: absolute;
+            left: -8px;
+            top: 0;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: var(--navy-800);
+            border: 2px solid white;
+            box-shadow: 0 0 0 2px var(--navy-700);
+        }
+        .timeline-node.danger { background: var(--danger-red); box-shadow: 0 0 0 2px var(--danger-red); }
+        .timeline-node.success { background: var(--success-green); box-shadow: 0 0 0 2px var(--success-green); }
+
+        .reincidencia-alert {
+            background: var(--warning-bg);
+            border: 1.5px solid #fde68a;
+            color: #92400e;
+            padding: 0.9rem 1.2rem;
+            border-radius: var(--radius-md);
+            margin-bottom: 1.2rem;
+            font-size: 0.88rem;
+            font-weight: 700;
+        }
+
+        /* FORMULÁRIO DE MOVIMENTAÇÃO ALMOXARIFADO */
+        .almox-mov-box {
+            background: var(--navy-light);
+            border: 1px solid var(--gray-300);
+            border-radius: var(--radius-md);
+            padding: 1.2rem;
+            margin-top: 1.5rem;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ==========================================================================
+         TELA DE LOGIN OBRIGATÓRIA (CONTROLE DE ACESSO POR PERFIS)
+         ========================================================================== -->
+    <div id="loginScreen">
+        <div class="login-card">
+            <div class="login-header">
+                <div class="login-logo">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M19 3L5 21M19 7L5 7M19 12L5 12M19 17L5 17"/></svg>
+                </div>
+                <h1>SISTEMA DE INSPEÇÃO DE ESCADAS</h1>
+                <p>Gestão e Rastreabilidade Patrimonial de Ativos</p>
+            </div>
+            <form onsubmit="event.preventDefault(); executarLogin();">
+                <div class="form-group" style="margin-bottom: 1rem;">
+                    <label for="loginUser">Login</label>
+                    <input type="text" id="loginUser" required placeholder="Digite seu usuário..." autocomplete="username">
+                </div>
+                <div class="form-group" style="margin-bottom: 1.4rem;">
+                    <label for="loginPass">Senha</label>
+                    <input type="password" id="loginPass" required placeholder="Digite sua senha..." autocomplete="current-password">
+                </div>
+                <button type="submit" class="btn btn-navy" style="width: 100%;">
+                    Entrar no Sistema
+                </button>
+            </form>
+            <div class="login-profiles-hint">
+                <strong>Perfis de Acesso Cadastrados:</strong><br>
+                • <strong>SESMT:</strong> <code>tst</code> / <code>123</code> (Emite Inspeções Aprovadas/Reprovadas)<br>
+                • <strong>Administrador:</strong> <code>admin</code> / <code>admin123</code> (Acesso Pleno & Exclusão)<br>
+                • <strong>Almoxarifado:</strong> <code>almox</code> / <code>123</code> (Histórico, Prontuário & Movimentações)<br>
+                • <strong>Diretoria:</strong> <code>diretoria</code> / <code>123</code> (Dashboard Executivo & Consulta)
+            </div>
+        </div>
+    </div>
+
+    <!-- CABEÇALHO AZUL-MARINHO CORPORATIVO -->
+    <header class="app-header">
+        <div class="header-content">
+            <div class="header-logo-group">
+                <div class="logo-symbol">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M19 3L5 21M19 7L5 7M19 12L5 12M19 17L5 17"/></svg>
+                </div>
+                <div class="header-titles">
+                    <h1>INSPEÇÃO DE ESCADA DE EXTENSÃO</h1>
+                    <p>Rastreabilidade Patrimonial & Gestão de Ativos</p>
+                </div>
+            </div>
+            <div class="user-nav-box">
+                <div class="user-badge" id="lblUserRole">SESMT / TST</div>
+                <button type="button" class="btn-logout" onclick="executarLogout()">Sair</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+
+        <!-- STATUS EM TEMPO REAL -->
+        <div id="statusBanner" class="status-alert-box no-damage">
+            SELECIONE O RESULTADO DA INSPEÇÃO ABAIXO
+        </div>
+
+        <!-- PAINEL DE INTEGRAÇÃO EXCEL (INDEXEDDB - SUPORTA 7.000+ LINHAS) -->
+        <div class="excel-box">
+            <div style="display:flex; align-items:center; gap:0.75rem;">
+                <svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                <div>
+                    <strong style="color:var(--navy-900); font-size: 0.9rem;">Banco de Dados de Inventário das Escadas</strong>
+                    <div id="dbStatusText" style="font-size: 0.78rem; color: var(--navy-800);">Iniciando banco de dados offline...</div>
+                </div>
+            </div>
+            <div>
+                <input type="file" id="excelFileInput" accept=".xlsx, .xls, .csv" style="display: none;" onchange="importExcelFile(event)">
+                <button type="button" id="btnUploadExcel" class="btn-excel" onclick="document.getElementById('excelFileInput').click()">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                    Importar Nova Planilha (.xlsx)
+                </button>
+            </div>
+        </div>
+
+        <form id="inspectionForm" onsubmit="event.preventDefault();">
+
+            <!-- NOVA ETAPA OBRIGATÓRIA: RESULTADO DA INSPEÇÃO -->
+            <div class="card" id="cardResultadoDecisao">
+                <div class="card-header">
+                    <span class="card-title">
+                        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        RESULTADO DA INSPEÇÃO (ETAPA OBRIGATÓRIA)
+                    </span>
+                </div>
+                <div class="card-body">
+                    <div class="result-selector-grid">
+                        <label class="result-card-option opt-aprovada" id="cardOptAprovada" onclick="selecionarResultadoInspecao('APROVADA')">
+                            <input type="radio" name="resultado_global" value="APROVADA">
+                            <div class="result-title" style="color: var(--success-green-dark);">
+                                🟢 ESCADA APROVADA
+                            </div>
+                            <div class="result-desc">Equipamento em perfeito estado, seguro para uso operacional (NR-35 / NBR 16308)</div>
+                        </label>
+                        <label class="result-card-option opt-reprovada" id="cardOptReprovada" onclick="selecionarResultadoInspecao('REPROVADA')">
+                            <input type="radio" name="resultado_global" value="REPROVADA">
+                            <div class="result-title" style="color: var(--danger-red);">
+                                🔴 ESCADA REPROVADA
+                            </div>
+                            <div class="result-desc">Apresenta não conformidade técnica, trinca, deformação ou avaria estrutural</div>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CARTÃO 1: BUSCA DE LOTE E DADOS VINCULADOS DO INVENTÁRIO -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">
+                        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+                        Localização da Escada por LOTE (Inventário)
+                    </span>
+                </div>
+                <div class="card-body">
+                    <div class="grid-3" style="align-items: flex-end;">
+                        <div class="form-group">
+                            <label for="searchLote">DIGITE O LOTE (COLUNA D DA PLANILHA)</label>
+                            <div class="search-box-wrap">
+                                <input type="text" id="searchLote" placeholder="Ex: 100999, 101059..." oninput="autoSearchLadder()" autocomplete="off">
+                                <button type="button" class="search-btn" onclick="searchLadderByLote()">Buscar</button>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Documento (Coluna A)</label>
+                            <input type="text" id="docNumero" readonly placeholder="Aguardando Lote...">
+                        </div>
+                        <div class="form-group">
+                            <label>Base Operacional (Coluna M)</label>
+                            <input type="text" id="baseName" readonly value="ITAQUERA">
+                        </div>
+                    </div>
+
+                    <div class="grid-4" style="margin-top: 1rem;">
+                        <div class="form-group">
+                            <label>RE Responsável (Coluna F)</label>
+                            <input type="text" id="respRE" readonly placeholder="-">
+                        </div>
+                        <div class="form-group">
+                            <label>Executor / Colaborador (Coluna G)</label>
+                            <input type="text" id="respExecutor" readonly placeholder="-">
+                        </div>
+                        <div class="form-group">
+                            <label>Cargo do Executor (Coluna H)</label>
+                            <input type="text" id="respCargo" readonly placeholder="-">
+                        </div>
+                        <div class="form-group">
+                            <label>Lançamento / Entrega (Coluna L)</label>
+                            <input type="text" id="dataLancamento" readonly placeholder="-">
+                        </div>
+                        <div class="form-group full">
+                            <label>Centro de Custo (Coluna I)</label>
+                            <input type="text" id="centroCusto" readonly placeholder="-">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CARTÃO DE EVIDÊNCIAS GERAIS OBRIGATÓRIAS (PLAQUETA + ESCADA COMPLETA) -->
+            <div class="card" id="cardEvidenciasObrigatorias">
+                <div class="card-header">
+                    <span class="card-title">
+                        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/></svg>
+                        Evidências Visuais Obrigatórias (Rastreabilidade Patrimonial)
+                    </span>
+                </div>
+                <div class="card-body">
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label>1. Foto da Plaqueta de Identificação / Lote (Obrigatória - Mín. 1 Foto)</label>
+                            <label class="btn-upload-file">
+                                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                                Adicionar Foto da Plaqueta
+                                <input type="file" accept="image/*" style="display:none;" onchange="handleSingleMandatoryPhoto(event, 'plaqueta')">
+                            </label>
+                            <div class="photo-preview-grid" id="grid_photo_plaqueta"></div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>2. Foto Geral da Escada Completa (Obrigatória - Mín. 1 Foto)</label>
+                            <label class="btn-upload-file">
+                                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                                Adicionar Foto Geral da Escada
+                                <input type="file" accept="image/*" style="display:none;" onchange="handleSingleMandatoryPhoto(event, 'escadaCompleta')">
+                            </label>
+                            <div class="photo-preview-grid" id="grid_photo_escada_completa"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CARTÃO 2: PARÂMETROS TÉCNICOS & NORMATIVOS -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">Parâmetros Técnicos & Normativos</span>
+                </div>
+                <div class="card-body">
+                    <div class="grid-3">
+                        <div class="form-group">
+                            <label>Descrição do Equipamento</label>
+                            <input type="text" id="ladderDesc" value="ESCADA DUPLA DE FIBRA 3.60X6.00 M" readonly>
+                        </div>
+                        <div class="form-group">
+                            <label>Capacidade Nominal de Carga</label>
+                            <input type="text" id="ladderCapacity" value="120 kg" readonly>
+                        </div>
+                        <div class="form-group">
+                            <label>Configuração dos Degraus</label>
+                            <input type="text" id="totalDegrausFixos" value="Total de 20 Degraus (Dupla)" readonly>
+                        </div>
+                        <div class="form-group full">
+                            <label>Normas Regulamentadoras e Técnicas Aplicáveis</label>
+                            <input type="text" readonly value="ABNT NBR 16308 (Escadas Portáteis) • NR-35 (Trabalho em Altura) • NR-10 (Segurança Elétrica) • NR-6 (EPI)">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CARTÃO 3: DADOS DA INSPEÇÃO E RESPONSÁVEL TÉCNICO -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">Dados da Inspeção e TST Responsável</span>
+                </div>
+                <div class="card-body">
+                    <div class="grid-3">
+                        <div class="form-group">
+                            <label for="inspectionDate">Data da Inspeção</label>
+                            <input type="date" id="inspectionDate" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="inspectionTime">Horário de Início</label>
+                            <input type="time" id="inspectionTime" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="selectTST">Técnico de Segurança (TST)</label>
+                            <select id="selectTST" onchange="toggleCustomTST()">
+                                <option value="JONE GONZAGA DE SENA MTE – 0096441/SP">JONE GONZAGA DE SENA MTE – 0096441/SP</option>
+                                <option value="OUTRO">OUTRO TST (DIGITAR NOME / REGISTRO)</option>
+                            </select>
+                        </div>
+                        <div class="form-group full" id="groupCustomTST" style="display: none;">
+                            <label for="customTST">Nome Completo e Registro MTE do TST</label>
+                            <input type="text" id="customTST" placeholder="Digite o nome completo e MTE do TST responsável">
+                        </div>
+                        <div class="form-group full">
+                            <label>Endereço Fixo da Base Operacional</label>
+                            <input type="text" id="baseAddress" value="Rua Agrimensor Sugaya, 400" readonly>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- =========================================================================
+                 BLOCO DE AVARIAS E REPROVAÇÃO (EXIBIDO EXCLUSIVAMENTE SE REPROVADA)
+                 ========================================================================= -->
+            <div id="blocoAvariasReprovacao" style="display: none;">
+
+                <!-- SEÇÃO 1: PATRIMÔNIO / IDENTIFICAÇÃO -->
+                <div class="card">
+                    <div class="card-header danger-accent">
+                        <span class="card-title">SEÇÃO 1 — Patrimônio / Plaqueta de Identificação</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="grid-2">
+                            <div class="form-group">
+                                <label>Número do Patrimônio / Lote</label>
+                                <input type="text" id="ladderPatrimonio" placeholder="Número obtido da busca ou digite manual">
+                            </div>
+                            <div class="form-group">
+                                <label>Possui Avaria / Ilegibilidade no Patrimônio?</label>
+                                <div class="toggle-decision">
+                                    <label class="decision-label">
+                                        <input type="radio" name="avaria_patrimonio" value="nao" checked onchange="toggleDamageSection('patrimonio', false)">
+                                        <span class="decision-btn btn-nao">NÃO</span>
+                                    </label>
+                                    <label class="decision-label">
+                                        <input type="radio" name="avaria_patrimonio" value="sim" onchange="toggleDamageSection('patrimonio', true)">
+                                        <span class="decision-btn btn-sim">SIM</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="content_patrimonio" class="avaria-content">
+                            <label>Termos Técnicos Rápidos (Clique para inserir):</label>
+                            <div class="chip-container">
+                                <span class="defect-chip" onclick="addChipText('desc_patrimonio', 'Plaqueta metálica de patrimônio arrancada/inexistente.')">+ Plaqueta Arrancada</span>
+                                <span class="defect-chip" onclick="addChipText('desc_patrimonio', 'Gravação do lote totalmente ilegível por abrasão.')">+ Ilegível / Abrasão</span>
+                                <span class="defect-chip" onclick="addChipText('desc_patrimonio', 'Código adulterado ou com dupla identificação conflitante.')">+ Identificação Conflitante</span>
+                            </div>
+                            <div class="form-group">
+                                <label for="desc_patrimonio">Descrição Técnica da Avaria no Patrimônio</label>
+                                <textarea id="desc_patrimonio" placeholder="Detalhe a avaria da identificação..."></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label>Evidência Fotográfica do Dano (Até 5 Fotos)</label>
+                                <label class="btn-upload-file">
+                                    <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                                    Adicionar Fotos de Avaria do Patrimônio
+                                    <input type="file" accept="image/*" multiple style="display:none;" onchange="handlePhotoUpload(event, 'patrimonio')">
+                                </label>
+                                <div class="photo-preview-grid" id="grid_photos_patrimonio"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SEÇÃO 2: DEGRAUS (20 DEGRAUS) -->
+                <div class="card">
+                    <div class="card-header danger-accent">
+                        <span class="card-title">SEÇÃO 2 — Degraus (Total de 20 Degraus)</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-group">
+                            <label>Degraus apresentam trinca, deformação estrutural, folga ou rebite rompido?</label>
+                            <div class="toggle-decision">
+                                <label class="decision-label">
+                                    <input type="radio" name="avaria_degraus" value="nao" checked onchange="toggleDamageSection('degraus', false)">
+                                    <span class="decision-btn btn-nao">NÃO</span>
+                                </label>
+                                <label class="decision-label">
+                                    <input type="radio" name="avaria_degraus" value="sim" onchange="toggleDamageSection('degraus', true)">
+                                    <span class="decision-btn btn-sim">SIM</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div id="content_degraus" class="avaria-content">
+                            <div class="grid-2">
+                                <div class="form-group">
+                                    <label for="qtd_degraus_avariados">Quantidade de Degraus Avariados (de 1 a 20)</label>
+                                    <input type="number" id="qtd_degraus_avariados" min="1" max="20" placeholder="Ex: 3">
+                                </div>
+                                <div class="form-group">
+                                    <label>Termos Técnicos Rápidos:</label>
+                                    <div class="chip-container">
+                                        <span class="defect-chip" onclick="addChipText('desc_degraus', 'Degraus com amassamento e deformação plástica pronunciada.')">+ Deformação Plástica</span>
+                                        <span class="defect-chip" onclick="addChipText('desc_degraus', 'Rebites de fixação rompidos e degraus com folga axial.')">+ Rebite Rompido</span>
+                                        <span class="defect-chip" onclick="addChipText('desc_degraus', 'Ranhuras antiderrapantes totalmente desgastadas, gerando risco iminente de escorregamento.')">+ Antiderrapante Gasto</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="form-group" style="margin-top: 0.5rem;">
+                                <label for="desc_degraus">Descrição Técnica das Avarias nos Degraus</label>
+                                <textarea id="desc_degraus" placeholder="Detalhe os degraus afetados e os riscos operacionais..."></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label>Evidência Fotográfica dos Degraus (Até 5 Fotos)</label>
+                                <label class="btn-upload-file">
+                                    <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                                    Adicionar Fotos dos Degraus
+                                    <input type="file" accept="image/*" multiple style="display:none;" onchange="handlePhotoUpload(event, 'degraus')">
+                                </label>
+                                <div class="photo-preview-grid" id="grid_photos_degraus"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SEÇÃO 3: MONTANTES DE FIBRA -->
+                <div class="card">
+                    <div class="card-header danger-accent">
+                        <span class="card-title">SEÇÃO 3 — Estrutura dos Montantes de Fibra de Vidro</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-group">
+                            <label>Os perfis de fibra de vidro apresentam trincas, delaminação, lascas ou contato com arco elétrico?</label>
+                            <div class="toggle-decision">
+                                <label class="decision-label">
+                                    <input type="radio" name="avaria_montantes" value="nao" checked onchange="toggleDamageSection('montantes', false)">
+                                    <span class="decision-btn btn-nao">NÃO</span>
+                                </label>
+                                <label class="decision-label">
+                                    <input type="radio" name="avaria_montantes" value="sim" onchange="toggleDamageSection('montantes', true)">
+                                    <span class="decision-btn btn-sim">SIM</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div id="content_montantes" class="avaria-content">
+                            <label>Termos Técnicos Rápidos:</label>
+                            <div class="chip-container">
+                                <span class="defect-chip" onclick="addChipText('desc_montantes', 'Delaminação severa dos perfis longitudinais com fibras expostas.')">+ Delaminação de Fibras</span>
+                                <span class="defect-chip" onclick="addChipText('desc_montantes', 'Trinca longitudinal passante comprometendo a rigidez mecânica.')">+ Trinca Longitudinal</span>
+                                <span class="defect-chip" onclick="addChipText('desc_montantes', 'Ponto de carbonização / queima por arco elétrico com perda de isolamento dielétrico.')">+ Queima / Arco Elétrico</span>
+                                <span class="defect-chip" onclick="addChipText('desc_montantes', 'Sapatas antiderrapantes de borracha ausentes/rasgadas.')">+ Sapatas Danificadas</span>
+                            </div>
+                            <div class="form-group">
+                                <label for="desc_montantes">Descrição Técnica da Avaria nos Montantes de Fibra</label>
+                                <textarea id="desc_montantes" placeholder="Detalhe as trincas, delaminação e perda de isolamento..."></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label>Evidência Fotográfica dos Montantes (Até 5 Fotos)</label>
+                                <label class="btn-upload-file">
+                                    <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                                    Adicionar Fotos dos Montantes
+                                    <input type="file" accept="image/*" multiple style="display:none;" onchange="handlePhotoUpload(event, 'montantes')">
+                                </label>
+                                <div class="photo-preview-grid" id="grid_photos_montantes"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- SEÇÃO 4: ASSINATURA DIGITAL DO TST -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">Assinatura Digital do Técnico Responsável (TST)</span>
+                </div>
+                <div class="card-body">
+                    <p style="font-size: 0.8rem; color: var(--gray-500); margin-bottom: 0.5rem;">
+                        Assine na área abaixo com o dedo (celular/tablet) ou mouse (computador):
+                    </p>
+                    <canvas id="signatureCanvas" class="signature-canvas"></canvas>
+                    <div style="display: flex; justify-content: flex-end; margin-top: 0.4rem;">
+                        <button type="button" class="btn-tool btn-tool-close" onclick="clearSignature()">Limpar Assinatura</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- BOTÕES PRINCIPAIS DE AÇÃO -->
+            <div class="actions-panel">
+                <button type="button" id="btnRegistrarAprovada" class="btn btn-success" style="display: none;" onclick="submeterInspecaoAprovada()">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>
+                    Registrar Inspeção Aprovada
+                </button>
+                <button type="button" id="btnGerarLaudo" class="btn btn-danger" onclick="openReportModal()" disabled>
+                    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                    Gerar Laudo de Reprovação
+                </button>
+                <button type="button" id="btnBancoInspecoes" class="btn btn-navy" onclick="abrirBancoInspecoes()">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+                    📊 BANCO DE INSPEÇÕES
+                </button>
+            </div>
+
+        </form>
+    </main>
+
+    <!-- MODAL DO LAUDO FORMATADO A4 (EXATAS 2 PÁGINAS) -->
+    <div id="reportModal">
+        <div class="modal-container">
+            <div class="modal-toolbar">
+                <h3 style="font-size:0.9rem; text-transform:uppercase;">Laudo Oficial Formatado (Padrão A4)</h3>
+                <div class="modal-toolbar-btns">
+                    <button type="button" class="btn-tool btn-tool-close" onclick="closeReportModal()">Voltar / Editar</button>
+                    <button type="button" class="btn-tool btn-tool-print" onclick="window.print()">Imprimir Relatório</button>
+                    <button type="button" class="btn-tool btn-tool-pdf" id="btnPdfModal" onclick="triggerNativePdfExport()">Salvar em PDF</button>
+                </div>
+            </div>
+            <div class="printable-report" id="printableReportArea"></div>
+        </div>
+    </div>
+
+    <!-- ==========================================================================
+         MODAL FULLSCREEN BANCO DE INSPEÇÕES & DASHBOARD EXECUTIVO
+         ========================================================================== -->
+    <div id="bancoInspecoesModal">
+        <header class="banco-header">
+            <div style="display:flex; align-items:center; gap:0.8rem;">
+                <div class="logo-symbol" style="width:36px; height:36px;">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+                </div>
+                <div>
+                    <h2 style="font-size: 1.05rem; text-transform: uppercase; font-weight: 800;">PRONTUÁRIO ELETRÔNICO & GESTÃO DE ESCADAS</h2>
+                    <p style="font-size: 0.72rem; color: var(--gray-300);">Controle Patrimonial, Auditoria & Evidência Documental</p>
+                </div>
+            </div>
+            <div style="display:flex; gap:0.6rem;">
+                <button type="button" class="btn-tool btn-tool-print" onclick="exportarHistoricoExcel()">
+                    <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                    Exportar Histórico (.xlsx)
+                </button>
+                <button type="button" class="btn-tool btn-tool-close" style="background:var(--danger-red);" onclick="fecharBancoInspecoes()">✕ Fechar</button>
+            </div>
+        </header>
+
+        <div class="banco-content">
+
+            <!-- DASHBOARD EXECUTIVO (SUBSTITUINDO FOCO ANTIGO PELOS 6 INDICADORES ESTRATÉGICOS) -->
+            <div class="exec-kpi-grid">
+                <div class="kpi-box">
+                    <span class="kpi-label">Escadas Inventariadas</span>
+                    <span class="kpi-number" id="kpiInventariadas">0</span>
+                    <span class="kpi-sub">Total registrado na base</span>
+                </div>
+                <div class="kpi-box">
+                    <span class="kpi-label">Escadas Inspecionadas</span>
+                    <span class="kpi-number" id="kpiInspecionadas">0</span>
+                    <span class="kpi-sub">Ativos auditados</span>
+                </div>
+                <div class="kpi-box">
+                    <span class="kpi-label">Cobertura do Inventário</span>
+                    <span class="kpi-number" id="kpiCobertura">0%</span>
+                    <span class="kpi-sub">Frota inspecionada</span>
+                </div>
+                <div class="kpi-box green">
+                    <span class="kpi-label">Escadas Aptas</span>
+                    <span class="kpi-number" id="kpiAptas">0</span>
+                    <span class="kpi-sub">Liberadas para uso seguro</span>
+                </div>
+                <div class="kpi-box red">
+                    <span class="kpi-label">Escadas Reprovadas</span>
+                    <span class="kpi-number" id="kpiReprovadas">0</span>
+                    <span class="kpi-sub">Retiradas por não conformidade</span>
+                </div>
+                <div class="kpi-box amber">
+                    <span class="kpi-label">Escadas Bloqueadas</span>
+                    <span class="kpi-number" id="kpiBloqueadas">0</span>
+                    <span class="kpi-sub">Retidas pelo almoxarifado</span>
+                </div>
+            </div>
+
+            <!-- GRÁFICOS EXECUTIVOS DA FROTA -->
+            <div class="charts-row">
+                <div class="chart-card">
+                    <h4>Distribuição da Frota</h4>
+                    <div class="progress-bar-wrap">
+                        <div class="progress-labels">
+                            <span>Aptas</span>
+                            <span id="pctAptas">0%</span>
+                        </div>
+                        <div class="progress-bar-bg"><div class="progress-bar-fill" id="barAptas" style="background:var(--success-green); width:0%;"></div></div>
+                    </div>
+                    <div class="progress-bar-wrap">
+                        <div class="progress-labels">
+                            <span>Reprovadas</span>
+                            <span id="pctReprovadas">0%</span>
+                        </div>
+                        <div class="progress-bar-bg"><div class="progress-bar-fill" id="barReprovadas" style="background:var(--danger-red); width:0%;"></div></div>
+                    </div>
+                    <div class="progress-bar-wrap">
+                        <div class="progress-labels">
+                            <span>Bloqueadas</span>
+                            <span id="pctBloqueadas">0%</span>
+                        </div>
+                        <div class="progress-bar-bg"><div class="progress-bar-fill" id="barBloqueadas" style="background:var(--warning-amber); width:0%;"></div></div>
+                    </div>
+                    <div class="progress-bar-wrap">
+                        <div class="progress-labels">
+                            <span>Descartadas</span>
+                            <span id="pctDescartadas">0%</span>
+                        </div>
+                        <div class="progress-bar-bg"><div class="progress-bar-fill" id="barDescartadas" style="background:var(--gray-500); width:0%;"></div></div>
+                    </div>
+                </div>
+
+                <div class="chart-card">
+                    <h4>Motivos de Reprovação</h4>
+                    <div class="progress-bar-wrap">
+                        <div class="progress-labels">
+                            <span>Degraus</span>
+                            <span id="qtdMotivoDegraus">0 ocorrências</span>
+                        </div>
+                        <div class="progress-bar-bg"><div class="progress-bar-fill" id="barMotivoDegraus" style="background:var(--danger-red); width:0%;"></div></div>
+                    </div>
+                    <div class="progress-bar-wrap">
+                        <div class="progress-labels">
+                            <span>Montantes de Fibra</span>
+                            <span id="qtdMotivoMontantes">0 ocorrências</span>
+                        </div>
+                        <div class="progress-bar-bg"><div class="progress-bar-fill" id="barMotivoMontantes" style="background:var(--danger-red-dark); width:0%;"></div></div>
+                    </div>
+                    <div class="progress-bar-wrap">
+                        <div class="progress-labels">
+                            <span>Patrimônio / Plaqueta</span>
+                            <span id="qtdMotivoPatrimonio">0 ocorrências</span>
+                        </div>
+                        <div class="progress-bar-bg"><div class="progress-bar-fill" id="barMotivoPatrimonio" style="background:var(--navy-700); width:0%;"></div></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TABELA PRINCIPAL DE CONSULTA -->
+            <div class="table-wrap">
+                <table class="banco-table">
+                    <thead>
+                        <tr>
+                            <th>Data</th>
+                            <th>Lote</th>
+                            <th>Status Inspeção</th>
+                            <th>Status Patrimonial</th>
+                            <th>Base</th>
+                            <th>Evidências</th>
+                            <th style="text-align: center;">Detalhes</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bancoTableBody">
+                        <tr>
+                            <td colspan="7" style="text-align:center; padding: 2rem; color: var(--gray-500);">
+                                Nenhuma inspeção registrada até o momento.
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ==========================================================================
+         MODAL PRONTUÁRIO COMPLETO DO ATIVO (5 ABAS E AUDITORIA)
+         ========================================================================== -->
+    <div id="prontuarioModal">
+        <div class="prontuario-container">
+            <header class="prontuario-header">
+                <div>
+                    <h2 style="font-size:1.1rem; text-transform:uppercase;" id="prontuarioTitle">Prontuário da Escada</h2>
+                    <span id="prontuarioSub" style="font-size:0.75rem; color:var(--gray-300);"></span>
+                </div>
+                <button type="button" class="btn-tool btn-tool-close" onclick="fecharProntuario()">✕ Fechar</button>
+            </header>
+
+            <nav class="prontuario-tabs">
+                <button type="button" class="tab-btn active" onclick="switchProntuarioTab(0)">1. Identificação</button>
+                <button type="button" class="tab-btn" onclick="switchProntuarioTab(1)">2. Histórico</button>
+                <button type="button" class="tab-btn" onclick="switchProntuarioTab(2)">3. Evidências</button>
+                <button type="button" class="tab-btn" onclick="switchProntuarioTab(3)">4. Laudo Original</button>
+                <button type="button" class="tab-btn" onclick="switchProntuarioTab(4)">5. Rastreabilidade</button>
+            </nav>
+
+            <div class="prontuario-body">
+
+                <!-- DESTAQUE DE REINCIDÊNCIA -->
+                <div id="prontuarioReincidenciaBanner" class="reincidencia-alert" style="display:none;"></div>
+
+                <!-- ABA 1: IDENTIFICAÇÃO -->
+                <div class="tab-content active" id="tabContent0">
+                    <div class="grid-3" style="margin-bottom: 1.2rem;">
+                        <div class="form-group"><label>Lote da Escada</label><input type="text" id="pLote" readonly></div>
+                        <div class="form-group"><label>Documento</label><input type="text" id="pDoc" readonly></div>
+                        <div class="form-group"><label>Número da Inspeção</label><input type="text" id="pNumInspecao" readonly></div>
+                        <div class="form-group"><label>Executor / Colaborador</label><input type="text" id="pExecutor" readonly></div>
+                        <div class="form-group"><label>RE</label><input type="text" id="pRE" readonly></div>
+                        <div class="form-group"><label>Centro de Custo</label><input type="text" id="pCC" readonly></div>
+                        <div class="form-group"><label>Base Operacional</label><input type="text" id="pBase" readonly></div>
+                        <div class="form-group">
+                            <label>Status Patrimonial Atual</label>
+                            <select id="pStatusPatrimonialSelect" onchange="atualizarStatusPatrimonialPeloProntuario()">
+                                <option value="APTA">APTA</option>
+                                <option value="REPROVADA">REPROVADA</option>
+                                <option value="BLOQUEADA">BLOQUEADA</option>
+                                <option value="EM ANÁLISE">EM ANÁLISE</option>
+                                <option value="EM MANUTENÇÃO">EM MANUTENÇÃO</option>
+                                <option value="DESCARTADA">DESCARTADA</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <h4 style="font-size:0.85rem; text-transform:uppercase; color:var(--navy-900); margin: 1rem 0 0.5rem 0;">Fotos Obrigatórias de Entrada</h4>
+                    <div class="grid-2">
+                        <div class="doc-photo-item">
+                            <img id="pImgPlaqueta" src="" alt="Foto da Plaqueta" style="height: 200px;">
+                            <span>Foto da Plaqueta</span>
+                        </div>
+                        <div class="doc-photo-item">
+                            <img id="pImgEscada" src="" alt="Foto Geral da Escada" style="height: 200px;">
+                            <span>Foto Geral da Escada</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ABA 2: HISTÓRICO -->
+                <div class="tab-content" id="tabContent1">
+                    <div id="pListaHistorico"></div>
+                </div>
+
+                <!-- ABA 3: EVIDÊNCIAS -->
+                <div class="tab-content" id="tabContent2">
+                    <div class="doc-photo-grid" id="pGaleriaEvidencias" style="grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));"></div>
+                </div>
+
+                <!-- ABA 4: LAUDO ORIGINAL -->
+                <div class="tab-content" id="tabContent3">
+                    <div id="pLaudoOriginalHtml"></div>
+                </div>
+
+                <!-- ABA 5: RASTREABILIDADE (TIMELINE & ALMOXARIFADO) -->
+                <div class="tab-content" id="tabContent4">
+                    <div class="timeline-box" id="pTimelineBox"></div>
+
+                    <!-- CONTROLE DO ALMOXARIFADO -->
+                    <div class="almox-mov-box" id="pBoxAddAlmox">
+                        <h4 style="font-size:0.85rem; text-transform:uppercase; color:var(--navy-900); margin-bottom: 0.6rem;">
+                            Registrar Movimentação Patrimonial (Almoxarifado / Gestor)
+                        </h4>
+                        <div class="grid-3">
+                            <div class="form-group">
+                                <label>Data da Movimentação</label>
+                                <input type="date" id="almoxDataMov">
+                            </div>
+                            <div class="form-group">
+                                <label>Movimentação</label>
+                                <select id="almoxTipoMov">
+                                    <option value="Transferência de Base">Transferência de Base</option>
+                                    <option value="Bloqueada pelo Almoxarifado">Bloqueada pelo Almoxarifado</option>
+                                    <option value="Liberada para Uso">Liberada para Uso</option>
+                                    <option value="Encaminhada para Descarte">Encaminhada para Descarte</option>
+                                    <option value="Encaminhada para Manutenção">Encaminhada para Manutenção</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Observação Técnica</label>
+                                <input type="text" id="almoxObs" placeholder="Ex: Devolução ao estoque após obra...">
+                            </div>
+                        </div>
+                        <div style="margin-top:0.75rem; display:flex; justify-content:flex-end;">
+                            <button type="button" class="btn btn-navy" style="padding:0.6rem 1.2rem; font-size:0.8rem;" onclick="adicionarMovimentacaoAlmoxarifado()">
+                                Salvar Movimentação
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================================================
+         JAVASCRIPT: CONTROLE DE PERFIS, INDEXEDDB, HISTÓRICO E PRONTUÁRIOS
+         ========================================================================== -->
+    <script>
+        /* INVENTÁRIO INICIAL PADRÃO */
+        const defaultInventory = [
+            { doc: "POA14847269", produto: "PA01294", desc: "ESCADA DUPLA DE FIBRA 3.60X6.00 M", lote: "100989", rt: "80174148", re: "101169", executor: "HDS TELECOM", cargo: "PRESTADOR", cc: "101005-1029 OBRAS REDE - CONTRATO COMUM", tipo: "RM", qt: "-1", lancamento: "22/09/2023", base: "POÁ" },
+            { doc: "VGE14486697", produto: "PA01294", desc: "ESCADA DUPLA DE FIBRA 3.60X6.00 M", lote: "100998", rt: "80628523", re: "31924", executor: "JOSE CARLOS RIBEIRO DA SILVA FILHO", cargo: "SUPERVISOR DE FTTX", cc: "101001 1017 CONTRATO SUL - FTTO", tipo: "RM", qt: "-1", lancamento: "03/04/2023", base: "VILA GUILHERME" },
+            { doc: "ITA13740218", produto: "PA01294", desc: "ESCADA DUPLA DE FIBRA 3.60X6.00 M", lote: "100999", rt: "80200799", re: "43209", executor: "DIEGO BATISTA FERREIRA", cargo: "LIDER DE REDE", cc: "101032 3211 HUAWEI REDE - HUAWEI MANUT REDE TIM SP", tipo: "RM", qt: "-1", lancamento: "18/04/2022", base: "ITAQUERA" },
+            { doc: "VGE11808004", produto: "PA01294", desc: "ESCADA DUPLA DE FIBRA 3.60X6.00 M", lote: "101059", rt: "80170001", re: "18112", executor: "ALEXANDER BIZARRO LACERDA", cargo: "TECNICO LP DADOS", cc: "101007 1023 CONTRATO IP/COJB - LP DE DADOS", tipo: "RM", qt: "-1", lancamento: "25/03/2021", base: "VILA GUILHERME" },
+            { doc: "VGE11808006", produto: "PA01294", desc: "ESCADA DUPLA DE FIBRA 3.60X6.00 M", lote: "101060", rt: "80183351", re: "18936", executor: "SERGIO BARROS DA SILVA", cargo: "ANALISTA DE LP DADOS", cc: "101002 1023 CONTRATO LESTE - LP DE DADOS", tipo: "RM", qt: "-1", lancamento: "25/03/2021", base: "VILA GUILHERME" },
+            { doc: "VGE13535781", produto: "PA01294", desc: "ESCADA DUPLA DE FIBRA 3.60X6.00 M", lote: "101067", rt: "80625907", re: "31728", executor: "MARCUS VINICIUS ARAUJO PRUDENTE", cargo: "SUPERVISOR DE FTTX", cc: "101001 1017 CONTRATO SUL - FTTO", tipo: "RM", qt: "-1", lancamento: "29/12/2021", base: "VILA GUILHERME" },
+            { doc: "VGE14750392", produto: "PA01294", desc: "ESCADA DUPLA DE FIBRA 3.60X6.00 M", lote: "101088", rt: "80771532", re: "39676", executor: "EMERSON ELTON PEREIRA DA SILVA", cargo: "MULTI SKILL OPT CON", cc: "101002 1017 CONTRATO LESTE - FTTO", tipo: "RM", qt: "-1", lancamento: "09/08/2023", base: "VILA GUILHERME" },
+            { doc: "VGE12600500", produto: "PA01294", desc: "ESCADA DUPLA DE FIBRA 3.60X6.00 M", lote: "101098", rt: "100706", re: "100706", executor: "AJ TELECOM - JOÃO RODRIGUES DE MATTA NETO", cargo: "PRESTADOR", cc: "101005-1029 OBRAS REDE - CONTRATO COMUM", tipo: "RM", qt: "-1", lancamento: "14/06/2021", base: "VILA GUILHERME" },
+            { doc: "VGE13584641", produto: "PA01294", desc: "ESCADA DUPLA DE FIBRA 3.60X6.00 M", lote: "101149", rt: "7470754", re: "36603", executor: "ADRIANO FERREIRA BARROS", cargo: "AUX TELECOM", cc: "101005 1029 COMUM SUL/LESTE/ABC/AT - OBRAS REDE", tipo: "RM", qt: "-1", lancamento: "28/01/2022", base: "VILA GUILHERME" },
+            { doc: "VGE11877658", produto: "PA01294", desc: "ESCADA DUPLA DE FIBRA 3.60X6.00 M", lote: "101171", rt: "80780542", re: "40559", executor: "KENNEDY DE ARAUJO", cargo: "MULTI SKILL OPT CON", cc: "101002 1017 CONTRATO LESTE - FTTO", tipo: "RM", qt: "-1", lancamento: "31/03/2021", base: "VILA GUILHERME" },
+            { doc: "VGE15171543", produto: "PA01294", desc: "ESCADA DUPLA DE FIBRA 3.60X6.00 M", lote: "101214", rt: "80776000", re: "40055", executor: "LEANDRO PEREIRA DA SILVA", cargo: "MULTI SKILL OPT CON", cc: "101002 1017 CONTRATO LESTE - FTTO", tipo: "RM", qt: "-1", lancamento: "06/03/2024", base: "VILA GUILHERME" },
+            { doc: "JUA15599909", produto: "PA01294", desc: "ESCADA DUPLA DE FIBRA 3.60X6.00 M", lote: "101267", rt: "80609775", re: "30886", executor: "CARLOS ALBERTO DA SILVA RODRIGUES", cargo: "MULTI SKILL OPT CON", cc: "101007 1017 CONTRATO IP/COJB - FTTO", tipo: "RM", qt: "-1", lancamento: "04/10/2024", base: "JURUBATUBA" },
+            { doc: "ITA11799351", produto: "PA01294", desc: "ESCADA DUPLA DE FIBRA 3.60X6.00 M", lote: "101326", rt: "80193153", re: "12082", executor: "RAFAEL MARTINELLI DA SILVA", cargo: "GERENTE REG TELECOM", cc: "101005 1028 COMUM SUL/LESTE/ABC/AT - MANUTENCAO DE FIBRA OPTICA", tipo: "RM", qt: "-1", lancamento: "25/03/2021", base: "ITAQUERA" },
+            { doc: "VGE16595414", produto: "PA01294", desc: "ESCADA DUPLA DE FIBRA 3.60X6.00 M", lote: "101336", rt: "80276901", re: "54913", executor: "HUDSON GONCALVES RIBEIRO DE OLIVEIRA", cargo: "CABISTA F OPTICA", cc: "101005 1028 COMUM SUL/LESTE/ABC/AT - MANUTENCAO DE FIBRA OPTICA", tipo: "RM", qt: "-1", lancamento: "26/03/2026", base: "VILA GUILHERME" },
+            { doc: "ITA15333041", produto: "PA01294", desc: "ESCADA DUPLA DE FIBRA 3.60X6.00 M", lote: "101338", rt: "80183471", re: "18475", executor: "JEREMIAS SANTOS DE SOUZA", cargo: "TECNICO LP DADOS", cc: "101002 1023 CONTRATO LESTE - LP DE DADOS", tipo: "RM", qt: "-1", lancamento: "23/05/2024", base: "ITAQUERA" },
+            { doc: "VGE16716431", produto: "PA01294", desc: "ESCADA DUPLA DE FIBRA 3.60X6.00 M", lote: "101339", rt: "80836819", re: "43216", executor: "CAIO QUEIROZ BARRETO", cargo: "FISCAL DE MANUT FTTX", cc: "101032 3211 HUAWEI REDE - HUAWEI MANUT REDE TIM SP", tipo: "RM", qt: "-1", lancamento: "03/06/2026", base: "VILA GUILHERME" },
+            { doc: "ITA16925383", produto: "PA01294", desc: "ESCADA DUPLA DE FIBRA 3.60X6.00 M", lote: "101340", rt: "80840524", re: "43283", executor: "GUSTAVO DA CRUZ LIMA", cargo: "MULTI SKILL OPT CON", cc: "101005 1028 COMUM SUL/LESTE/ABC/AT - MANUTENCAO DE FIBRA OPTICA", tipo: "DM", qt: "1", lancamento: "01/10/2026", base: "ITAQUERA" },
+            { doc: "POA14098462", produto: "PA01294", desc: "ESCADA DUPLA DE FIBRA 3.60X6.00 M", lote: "101370", rt: "80174148", re: "101169", executor: "HDS TELECOM", cargo: "PRESTADOR", cc: "101005-1029 OBRAS REDE - CONTRATO COMUM", tipo: "RM", qt: "-1", lancamento: "10/10/2022", base: "POÁ" }
+        ];
+
+        const inventoryMap = new Map();
+        let todasInspecoesCache = [];
+        let prontuarioAtivo = null;
+
+        // FOTOS OBRIGATÓRIAS DE IDENTIFICAÇÃO PATRIMONIAL
+        let fotoPlaquetaBase64 = '';
+        let fotoEscadaCompletaBase64 = '';
+
+        // FOTOS DE AVARIAS
+        const statePhotos = {
+            patrimonio: [],
+            degraus: [],
+            montantes: []
+        };
+
+        // CONTROLE DE PERFIS DE USUÁRIO
+        let usuarioLogado = null; // { nome, perfil: 'SESMT' | 'Administrador' | 'Almoxarifado' | 'Diretoria' }
+
+        const DB_NAME = 'SESMT_ESCADAS_DB';
+        const DB_VERSION = 2;
+        const STORE_NAME = 'inventario_store';
+        const STORE_HISTORICO = 'historico_inspecoes';
+
+        function openIndexedDB() {
+            return new Promise((resolve, reject) => {
+                const req = indexedDB.open(DB_NAME, DB_VERSION);
+                req.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains(STORE_NAME)) {
+                        db.createObjectStore(STORE_NAME);
+                    }
+                    if (!db.objectStoreNames.contains(STORE_HISTORICO)) {
+                        db.createObjectStore(STORE_HISTORICO, { keyPath: 'id' });
+                    }
+                };
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function saveInventoryToDB(dataArray) {
+            const db = await openIndexedDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_NAME, 'readwrite');
+                const store = tx.objectStore(STORE_NAME);
+                store.put(dataArray, 'lista_completa');
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => reject(tx.error);
+            });
+        }
+
+        async function loadInventoryFromDB() {
+            const db = await openIndexedDB();
+            return new Promise((resolve) => {
+                const tx = db.transaction(STORE_NAME, 'readonly');
+                const store = tx.objectStore(STORE_NAME);
+                const req = store.get('lista_completa');
+                req.onsuccess = () => resolve(req.result || null);
+                req.onerror = () => resolve(null);
+            });
+        }
+
+        async function salvarInspecaoDB(registro) {
+            const db = await openIndexedDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_HISTORICO, 'readwrite');
+                const store = tx.objectStore(STORE_HISTORICO);
+                store.put(registro);
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => reject(tx.error);
+            });
+        }
+
+        async function carregarTodasInspecoesDB() {
+            const db = await openIndexedDB();
+            return new Promise((resolve) => {
+                const tx = db.transaction(STORE_HISTORICO, 'readonly');
+                const store = tx.objectStore(STORE_HISTORICO);
+                const req = store.getAll();
+                req.onsuccess = () => resolve(req.result || []);
+                req.onerror = () => resolve([]);
+            });
+        }
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            await initDatabase();
+
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('inspectionDate').value = today;
+            document.getElementById('almoxDataMov').value = today;
+
+            const now = new Date();
+            const hh = String(now.getHours()).padStart(2, '0');
+            const mm = String(now.getMinutes()).padStart(2, '0');
+            document.getElementById('inspectionTime').value = `${hh}:${mm}`;
+
+            initSignatureCanvas();
+            checarSessaoUsuario();
+        });
+
+        /* AUTENTICAÇÃO E PERFIS */
+        function executarLogin() {
+            const u = document.getElementById('loginUser').value.trim().toLowerCase();
+            const p = document.getElementById('loginPass').value.trim();
+
+            if ((u === 'admin' && p === 'admin123') || (u === 'admin' && p === 'admin')) {
+                usuarioLogado = { nome: 'Administrador do Sistema', perfil: 'Administrador' };
+            } else if ((u === 'tst' || u === 'sesmt') && (p === '123' || p === 'sesmt123')) {
+                usuarioLogado = { nome: 'Jone Gonzaga de Sena', perfil: 'SESMT' };
+            } else if (u === 'almox' && (p === '123' || p === 'almox123')) {
+                usuarioLogado = { nome: 'Gestão de Almoxarifado', perfil: 'Almoxarifado' };
+            } else if (u === 'diretoria' && (p === '123' || p === 'diretoria123')) {
+                usuarioLogado = { nome: 'Diretoria Executiva', perfil: 'Diretoria' };
+            } else {
+                alert("Login ou senha incorretos! Verifique as credenciais no card explicativo.");
+                return;
+            }
+
+            sessionStorage.setItem('SESMT_USER_AUTH', JSON.stringify(usuarioLogado));
+            aplicarPermissoesPerfil();
+            document.getElementById('loginScreen').style.display = 'none';
+        }
+
+        function checarSessaoUsuario() {
+            const sess = sessionStorage.getItem('SESMT_USER_AUTH');
+            if (sess) {
+                usuarioLogado = JSON.parse(sess);
+                aplicarPermissoesPerfil();
+                document.getElementById('loginScreen').style.display = 'none';
+            } else {
+                document.getElementById('loginScreen').style.display = 'flex';
+            }
+        }
+
+        function executarLogout() {
+            sessionStorage.removeItem('SESMT_USER_AUTH');
+            usuarioLogado = null;
+            location.reload();
+        }
+
+        function aplicarPermissoesPerfil() {
+            if (!usuarioLogado) return;
+            const badge = document.getElementById('lblUserRole');
+            badge.textContent = `${usuarioLogado.perfil.toUpperCase()} — ${usuarioLogado.nome}`;
+
+            const formInputs = document.getElementById('inspectionForm').querySelectorAll('input, select, button');
+
+            if (usuarioLogado.perfil === 'Diretoria') {
+                formInputs.forEach(el => {
+                    if (el.id !== 'btnBancoInspecoes') el.disabled = true;
+                });
+                abrirBancoInspecoes();
+            } else if (usuarioLogado.perfil === 'Almoxarifado') {
+                formInputs.forEach(el => {
+                    if (el.id !== 'btnBancoInspecoes') el.disabled = true;
+                });
+                abrirBancoInspecoes();
+            } else {
+                // SESMT e Admin podem emitir inspeções
+                formInputs.forEach(el => el.disabled = false);
+            }
+        }
+
+        /* INICIALIZAÇÃO DO INVENTÁRIO */
+        async function initDatabase() {
+            const statusLabel = document.getElementById('dbStatusText');
+            try {
+                const storedList = await loadInventoryFromDB();
+                if (storedList && Array.isArray(storedList) && storedList.length > 0) {
+                    populateInventoryMap(storedList);
+                    statusLabel.textContent = `Base Ativa: ${storedList.length.toLocaleString('pt-BR')} escadas carregadas (IndexedDB).`;
+                } else {
+                    populateInventoryMap(defaultInventory);
+                    statusLabel.textContent = `Base Ativa: ${defaultInventory.length} escadas pré-carregadas.`;
+                }
+            } catch (err) {
+                console.error("Erro ao carregar IndexedDB:", err);
+                populateInventoryMap(defaultInventory);
+                statusLabel.textContent = `Base Ativa: ${defaultInventory.length} escadas pré-carregadas.`;
+            }
+        }
+
+        function populateInventoryMap(list) {
+            inventoryMap.clear();
+            for (let i = 0; i < list.length; i++) {
+                const item = list[i];
+                if (item && item.lote) {
+                    inventoryMap.set(String(item.lote).trim().toUpperCase(), item);
+                }
+            }
+        }
+
+        async function importExcelFile(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const statusLabel = document.getElementById('dbStatusText');
+            const btnUpload = document.getElementById('btnUploadExcel');
+
+            statusLabel.textContent = "Processando planilha... Aguarde alguns instantes.";
+            btnUpload.disabled = true;
+
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array', cellDates: true, dateNF: 'dd/mm/yyyy' });
+                    const firstSheetName = workbook.SheetNames[0];
+                    const worksheet = workbook.Sheets[firstSheetName];
+                    const json = XLSX.utils.sheet_to_json(worksheet, { header: 1, raw: false });
+
+                    if (!json || json.length < 2) {
+                        alert("A planilha selecionada está vazia ou ilegível.");
+                        btnUpload.disabled = false;
+                        return;
+                    }
+
+                    const parsedList = [];
+                    for (let i = 1; i < json.length; i++) {
+                        const row = json[i];
+                        if (!row || !row[3]) continue;
+
+                        parsedList.push({
+                            doc: String(row[0] || '').trim(),
+                            produto: String(row[1] || '').trim(),
+                            desc: String(row[2] || 'ESCADA DUPLA DE FIBRA 3.60X6.00 M').trim(),
+                            lote: String(row[3] || '').trim(),
+                            rt: String(row[4] || '').trim(),
+                            re: String(row[5] || '').trim(),
+                            executor: String(row[6] || '').trim(),
+                            cargo: String(row[7] || '').trim(),
+                            cc: String(row[8] || '').trim(),
+                            tipo: String(row[9] || '').trim(),
+                            qt: String(row[10] || '').trim(),
+                            lancamento: String(row[11] || '').trim(),
+                            base: String(row[12] || 'ITAQUERA').trim()
+                        });
+                    }
+
+                    await saveInventoryToDB(parsedList);
+                    populateInventoryMap(parsedList);
+
+                    statusLabel.textContent = `Base Atualizada: ${parsedList.length.toLocaleString('pt-BR')} escadas salvas com sucesso!`;
+                    alert(`Sucesso! ${parsedList.length.toLocaleString('pt-BR')} escadas foram importadas.`);
+                } catch (err) {
+                    console.error(err);
+                    alert("Erro ao processar arquivo: " + err.message);
+                } finally {
+                    btnUpload.disabled = false;
+                    event.target.value = '';
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function searchLadderByLote() {
+            const inputVal = document.getElementById('searchLote').value.trim().toUpperCase();
+            if (!inputVal) {
+                alert("Por favor, digite o número do Lote da escada.");
+                return;
+            }
+
+            const item = inventoryMap.get(inputVal);
+
+            if (item) {
+                document.getElementById('docNumero').value = item.doc;
+                document.getElementById('ladderPatrimonio').value = item.lote;
+                document.getElementById('respRE').value = item.re;
+                document.getElementById('respExecutor').value = item.executor;
+                document.getElementById('respCargo').value = item.cargo;
+                document.getElementById('centroCusto').value = item.cc;
+                document.getElementById('dataLancamento').value = item.lancamento;
+                document.getElementById('baseName').value = item.base || 'ITAQUERA';
+                if (item.desc) document.getElementById('ladderDesc').value = item.desc;
+            } else {
+                alert(`Lote "${inputVal}" não foi localizado entre as ${inventoryMap.size.toLocaleString('pt-BR')} escadas cadastradas. Você pode preencher manualmente.`);
+                document.getElementById('ladderPatrimonio').value = inputVal;
+            }
+        }
+
+        function autoSearchLadder() {
+            const val = document.getElementById('searchLote').value.trim().toUpperCase();
+            if (val.length >= 6) {
+                const item = inventoryMap.get(val);
+                if (item) searchLadderByLote();
+            }
+        }
+
+        function toggleCustomTST() {
+            const sel = document.getElementById('selectTST').value;
+            const group = document.getElementById('groupCustomTST');
+            if (sel === 'OUTRO') {
+                group.style.display = 'block';
+                document.getElementById('customTST').focus();
+            } else {
+                group.style.display = 'none';
+                document.getElementById('customTST').value = '';
+            }
+        }
+
+        function addChipText(textareaId, phrase) {
+            const area = document.getElementById(textareaId);
+            if (area.value.trim().length > 0) {
+                area.value += " " + phrase;
+            } else {
+                area.value = phrase;
+            }
+            area.focus();
+        }
+
+        /* SELEÇÃO DO RESULTADO: APROVADA OU REPROVADA */
+        let resultadoInspecaoSelecionado = null;
+
+        function selecionarResultadoInspecao(tipo) {
+            resultadoInspecaoSelecionado = tipo;
+
+            const optAprov = document.getElementById('cardOptAprovada');
+            const optReprov = document.getElementById('cardOptReprovada');
+            const blocoAvarias = document.getElementById('blocoAvariasReprovacao');
+            const btnAprovada = document.getElementById('btnRegistrarAprovada');
+            const btnReprovada = document.getElementById('btnGerarLaudo');
+            const banner = document.getElementById('statusBanner');
+
+            if (tipo === 'APROVADA') {
+                optAprov.classList.add('selected');
+                optReprov.classList.remove('selected');
+                optAprov.querySelector('input').checked = true;
+
+                blocoAvarias.style.display = 'none';
+                btnAprovada.style.display = 'inline-flex';
+                btnReprovada.style.display = 'none';
+
+                banner.className = 'status-alert-box approved';
+                banner.textContent = 'STATUS DA INSPEÇÃO: ESCADA APROVADA (APTA PARA USO)';
+            } else {
+                optReprov.classList.add('selected');
+                optAprov.classList.remove('selected');
+                optReprov.querySelector('input').checked = true;
+
+                blocoAvarias.style.display = 'block';
+                btnAprovada.style.display = 'none';
+                btnReprovada.style.display = 'inline-flex';
+
+                updateReprovalState();
+            }
+        }
+
+        function toggleDamageSection(secId, hasDamage) {
+            const box = document.getElementById(`content_${secId}`);
+            if (hasDamage) {
+                box.classList.add('visible');
+            } else {
+                box.classList.remove('visible');
+            }
+            updateReprovalState();
+        }
+
+        function hasAnyDamage() {
+            const s1 = document.querySelector('input[name="avaria_patrimonio"]:checked')?.value === 'sim';
+            const s2 = document.querySelector('input[name="avaria_degraus"]:checked')?.value === 'sim';
+            const s3 = document.querySelector('input[name="avaria_montantes"]:checked')?.value === 'sim';
+            return (s1 || s2 || s3);
+        }
+
+        function updateReprovalState() {
+            if (resultadoInspecaoSelecionado !== 'REPROVADA') return;
+            const isReproved = hasAnyDamage();
+            const banner = document.getElementById('statusBanner');
+            const btn = document.getElementById('btnGerarLaudo');
+
+            if (isReproved) {
+                banner.className = 'status-alert-box reproved';
+                banner.textContent = 'STATUS DA INSPEÇÃO: ESCADA REPROVADA (NÃO CONFORMIDADE IDENTIFICADA)';
+                btn.disabled = false;
+            } else {
+                banner.className = 'status-alert-box no-damage';
+                banner.textContent = 'APONTE AS AVARIAS ABAIXO PARA LIBERAR A EMISSÃO DO LAUDO DE REPROVAÇÃO';
+                btn.disabled = true;
+            }
+        }
+
+        /* GESTÃO DAS FOTOS OBRIGATÓRIAS (PLAQUETA + ESCADA COMPLETA) */
+        function handleSingleMandatoryPhoto(event, tipo) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const base64 = e.target.result;
+                if (tipo === 'plaqueta') {
+                    fotoPlaquetaBase64 = base64;
+                    const grid = document.getElementById('grid_photo_plaqueta');
+                    grid.innerHTML = `
+                        <div class="photo-thumb-container">
+                            <img src="${base64}" alt="Plaqueta">
+                            <button type="button" class="btn-remove-thumb" onclick="removerFotoObrigatoria('plaqueta')">✕</button>
+                        </div>
+                    `;
+                } else {
+                    fotoEscadaCompletaBase64 = base64;
+                    const grid = document.getElementById('grid_photo_escada_completa');
+                    grid.innerHTML = `
+                        <div class="photo-thumb-container">
+                            <img src="${base64}" alt="Escada Completa">
+                            <button type="button" class="btn-remove-thumb" onclick="removerFotoObrigatoria('escadaCompleta')">✕</button>
+                        </div>
+                    `;
+                }
+            };
+            reader.readAsDataURL(file);
+            event.target.value = '';
+        }
+
+        function removerFotoObrigatoria(tipo) {
+            if (tipo === 'plaqueta') {
+                fotoPlaquetaBase64 = '';
+                document.getElementById('grid_photo_plaqueta').innerHTML = '';
+            } else {
+                fotoEscadaCompletaBase64 = '';
+                document.getElementById('grid_photo_escada_completa').innerHTML = '';
+            }
+        }
+
+        /* FOTOS DE AVARIAS */
+        function handlePhotoUpload(event, key) {
+            const files = Array.from(event.target.files);
+            const current = statePhotos[key];
+
+            if (current.length + files.length > 5) {
+                alert(`Limite de 5 fotos para ${key.toUpperCase()} excedido! Selecione apenas o restante permitido.`);
+                return;
+            }
+
+            files.forEach(f => {
+                if (current.length >= 5) return;
+                const r = new FileReader();
+                r.onload = (e) => {
+                    current.push(e.target.result);
+                    renderPhotoGrid(key);
+                };
+                r.readAsDataURL(f);
+            });
+            event.target.value = '';
+        }
+
+        function renderPhotoGrid(key) {
+            const grid = document.getElementById(`grid_photos_${key}`);
+            grid.innerHTML = '';
+            statePhotos[key].forEach((src, idx) => {
+                const box = document.createElement('div');
+                box.className = 'photo-thumb-container';
+                box.innerHTML = `
+                    <img src="${src}" alt="Foto ${idx+1}">
+                    <button type="button" class="btn-remove-thumb" onclick="removePhoto('${key}', ${idx})">✕</button>
+                `;
+                grid.appendChild(box);
+            });
+        }
+
+        function removePhoto(key, idx) {
+            statePhotos[key].splice(idx, 1);
+            renderPhotoGrid(key);
+        }
+
+        /* ASSINATURA CANVAS */
+        let canvas, ctx, isDrawing = false;
+        function initSignatureCanvas() {
+            canvas = document.getElementById('signatureCanvas');
+            ctx = canvas.getContext('2d');
+
+            function resize() {
+                const rect = canvas.getBoundingClientRect();
+                canvas.width = rect.width;
+                canvas.height = 140;
+                ctx.lineWidth = 2.2;
+                ctx.lineCap = 'round';
+                ctx.strokeStyle = '#0f172a';
+            }
+            resize();
+            window.addEventListener('resize', resize);
+
+            canvas.addEventListener('mousedown', (e) => {
+                isDrawing = true;
+                ctx.beginPath();
+                const p = getMousePos(e);
+                ctx.moveTo(p.x, p.y);
+            });
+            canvas.addEventListener('mousemove', (e) => {
+                if (!isDrawing) return;
+                const p = getMousePos(e);
+                ctx.lineTo(p.x, p.y);
+                ctx.stroke();
+            });
+            window.addEventListener('mouseup', () => { isDrawing = false; });
+
+            canvas.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                isDrawing = true;
+                const p = getTouchPos(e);
+                ctx.beginPath();
+                ctx.moveTo(p.x, p.y);
+            }, { passive: false });
+
+            canvas.addEventListener('touchmove', (e) => {
+                e.preventDefault();
+                if (!isDrawing) return;
+                const p = getTouchPos(e);
+                ctx.lineTo(p.x, p.y);
+                ctx.stroke();
+            }, { passive: false });
+
+            canvas.addEventListener('touchend', () => { isDrawing = false; });
+        }
+
+        function getMousePos(e) {
+            const r = canvas.getBoundingClientRect();
+            return { x: e.clientX - r.left, y: e.clientY - r.top };
+        }
+        function getTouchPos(e) {
+            const r = canvas.getBoundingClientRect();
+            return { x: e.touches[0].clientX - r.left, y: e.touches[0].clientY - r.top };
+        }
+        function clearSignature() { ctx.clearRect(0, 0, canvas.width, canvas.height); }
+        function isCanvasBlank(c) {
+            const b = document.createElement('canvas');
+            b.width = c.width;
+            b.height = c.height;
+            return c.toDataURL() === b.toDataURL();
+        }
+
+        function getSelectedTSTName() {
+            const sel = document.getElementById('selectTST').value;
+            if (sel === 'OUTRO') {
+                const custom = document.getElementById('customTST').value.trim();
+                return custom || 'TÉCNICO DE SEGURANÇA DO TRABALHO';
+            }
+            return sel;
+        }
+
+        async function gerarProximoNumeroInspecao() {
+            const lista = await carregarTodasInspecoesDB();
+            const anoAtual = new Date().getFullYear();
+            const seq = String(lista.length + 1).padStart(6, '0');
+            return `INSP-${anoAtual}-${seq}`;
+        }
+
+        /* SUBMISSÃO DE ESCADA APROVADA (REGISTRO LIMPO & DOCUMENTAL) */
+        async function submeterInspecaoAprovada() {
+            const lote = document.getElementById('searchLote').value.trim() || document.getElementById('ladderPatrimonio').value.trim();
+            if (!lote) {
+                alert("Por favor, informe ou busque o LOTE da escada.");
+                return;
+            }
+
+            if (!fotoPlaquetaBase64) {
+                alert("Atenção: A Foto da Plaqueta de Identificação é OBRIGATÓRIA.");
+                return;
+            }
+
+            if (!fotoEscadaCompletaBase64) {
+                alert("Atenção: A Foto Geral da Escada Completa é OBRIGATÓRIA.");
+                return;
+            }
+
+            if (isCanvasBlank(canvas)) {
+                alert("Atenção: A Assinatura Digital do TST é obrigatória para homologação da inspeção.");
+                return;
+            }
+
+            const docNum = document.getElementById('docNumero').value.trim() || 'N/A';
+            const base = document.getElementById('baseName').value || 'ITAQUERA';
+            const inspDate = document.getElementById('inspectionDate').value;
+            const inspTime = document.getElementById('inspectionTime').value;
+            const executor = document.getElementById('respExecutor').value || '-';
+            const re = document.getElementById('respRE').value || '-';
+            const cargo = document.getElementById('respCargo').value || '-';
+            const cc = document.getElementById('centroCusto').value || '-';
+            const tstFinal = getSelectedTSTName();
+            const signatureImg = canvas.toDataURL();
+
+            const numeroInspecao = await gerarProximoNumeroInspecao();
+
+            let dataFormatada = inspDate;
+            if (inspDate.includes('-')) {
+                const [y, m, d] = inspDate.split('-');
+                dataFormatada = `${d}/${m}/${y}`;
+            }
+
+            // HTML DO LAUDO/CERTIFICADO DE APROVAÇÃO
+            const htmlCertificadoAprovado = `
+                <div class="doc-page">
+                    <div class="doc-header">
+                        <div class="doc-brand">
+                            <div class="doc-brand-icon" style="background:var(--success-green);">
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M5 13l4 4L19 7"/></svg>
+                            </div>
+                            <div class="doc-title-area">
+                                <h2>CERTIFICADO TÉCNICO DE APROVAÇÃO</h2>
+                                <p style="color:var(--success-green);">INSPEÇÃO PERICIAL DE CONFORMIDADE — NR-35 / NBR 16308</p>
+                            </div>
+                        </div>
+                        <div style="text-align: right; font-size: 7.2pt; color: #334155;">
+                            <p><strong>Nº REGISTRO:</strong> ${numeroInspecao}</p>
+                            <p><strong>LOTE:</strong> ${escapeHtml(lote)} | <strong>DOC:</strong> ${escapeHtml(docNum)}</p>
+                            <p><strong>DATA:</strong> ${dataFormatada} às ${inspTime}</p>
+                        </div>
+                    </div>
+
+                    <div class="doc-approval-banner">
+                        STATUS DA INSPEÇÃO: ESCADA APROVADA (APTA PARA USO)
+                    </div>
+
+                    <div class="doc-section-title">1. Dados Cadastrais e Rastreabilidade do Ativo</div>
+                    <table class="doc-table">
+                        <tr>
+                            <th>Nº do Lote</th>
+                            <td><strong>${escapeHtml(lote)}</strong></td>
+                            <th>Nº Documento</th>
+                            <td>${escapeHtml(docNum)}</td>
+                        </tr>
+                        <tr>
+                            <th>Colaborador / Executor</th>
+                            <td>${escapeHtml(executor)} (RE: ${escapeHtml(re)})</td>
+                            <th>Cargo</th>
+                            <td>${escapeHtml(cargo)}</td>
+                        </tr>
+                        <tr>
+                            <th>Centro de Custo</th>
+                            <td>${escapeHtml(cc)}</td>
+                            <th>Base Operacional</th>
+                            <td>${escapeHtml(base)}</td>
+                        </tr>
+                    </table>
+
+                    <div class="doc-section-title">2. Parecer Técnico de Conformidade</div>
+                    <div class="doc-quote-box" style="border-left-color: var(--success-green);">
+                        "Inspecionada minuciosamente quanto à estabilidade estrutural dos montantes de fibra de vidro, rigidez mecânica dos 20 degraus, rebites e sapatas antiderrapantes. O equipamento atende integralmente aos requisitos da <strong>ABNT NBR 16308</strong> e <strong>NR-35</strong>, encontrando-se <strong>APTO E LIBERADO PARA USO OPERACIONAL</strong>."
+                    </div>
+
+                    <div class="doc-section-title">3. Evidências Fotográficas de Rastreabilidade</div>
+                    <div class="doc-photo-grid" style="grid-template-columns: 1fr 1fr;">
+                        <div class="doc-photo-item">
+                            <img src="${fotoPlaquetaBase64}" style="height:250px;">
+                            <span>Plaqueta de Identificação / Lote</span>
+                        </div>
+                        <div class="doc-photo-item">
+                            <img src="${fotoEscadaCompletaBase64}" style="height:250px;">
+                            <span>Foto Geral da Escada no Momento da Inspeção</span>
+                        </div>
+                    </div>
+
+                    <div class="doc-signature-single-wrap">
+                        <div class="doc-sign-single-box">
+                            <img src="${signatureImg}" class="sign-preview-img" alt="Assinatura TST">
+                            <strong style="font-size:8.8pt; color: var(--navy-900);">${escapeHtml(tstFinal)}</strong><br>
+                            <span>Técnico de Segurança do Trabalho — SESMT Responsável</span><br>
+                            <span style="color: var(--gray-700); font-size: 7.2pt;">Inspeção Homologada em: ${dataFormatada} às ${inspTime}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            const registro = {
+                id: 'INSP_' + Date.now(),
+                numeroInspecao: numeroInspecao,
+                dataInspecao: dataFormatada,
+                horaInspecao: inspTime,
+                statusInspecao: 'APROVADA',
+                lote: lote,
+                documento: docNum,
+                base: base,
+                executor: executor,
+                cargo: cargo,
+                RE: re,
+                centroCusto: cc,
+                tstResponsavel: tstFinal,
+                statusPatrimonial: 'APTA',
+                fotoPlaqueta: fotoPlaquetaBase64,
+                fotoEscadaCompleta: fotoEscadaCompletaBase64,
+                fotosPatrimonio: [],
+                fotosDegraus: [],
+                fotosMontantes: [],
+                assinaturaDigital: signatureImg,
+                htmlLaudoCompleto: htmlCertificadoAprovado,
+                dataRegistro: new Date().toISOString(),
+                historicoAlmoxarifado: [
+                    { data: dataFormatada, movimentacao: 'Inspeção Homologada - Aprovada', obs: 'Equipamento apto para operação.', usuario: tstFinal }
+                ]
+            };
+
+            await salvarInspecaoDB(registro);
+            alert(`Sucesso! Inspeção ${numeroInspecao} aprovada e arquivada no Prontuário Eletrônico.`);
+
+            // Abre o modal de visualização/impressão do laudo
+            document.getElementById('printableReportArea').innerHTML = htmlCertificadoAprovado;
+            document.getElementById('reportModal').style.display = 'block';
+        }
+
+        /* GERAÇÃO DO LAUDO DE REPROVAÇÃO (FLUXO EXISTENTE MANTIDO INTEGRALMENTE) */
+        async function openReportModal() {
+            if (!hasAnyDamage()) {
+                alert("Atenção: Não foram identificadas avarias.");
+                return;
+            }
+
+            const lote = document.getElementById('ladderPatrimonio').value.trim() || document.getElementById('searchLote').value.trim();
+            if (!lote) {
+                alert("Informe o Lote da escada.");
+                return;
+            }
+
+            if (!fotoPlaquetaBase64 || !fotoEscadaCompletaBase64) {
+                alert("Atenção: A Foto da Plaqueta e a Foto Geral da Escada são obrigatórias para auditoria e controle patrimonial.");
+                return;
+            }
+
+            const docNum = document.getElementById('docNumero').value.trim() || 'N/A';
+            const base = document.getElementById('baseName').value || 'ITAQUERA';
+            const endereco = document.getElementById('baseAddress').value;
+            const inspDate = document.getElementById('inspectionDate').value;
+            const inspTime = document.getElementById('inspectionTime').value;
+            const executor = document.getElementById('respExecutor').value || '-';
+            const re = document.getElementById('respRE').value || '-';
+            const cargo = document.getElementById('respCargo').value || '-';
+            const cc = document.getElementById('centroCusto').value || '-';
+            const lancamento = document.getElementById('dataLancamento').value || '-';
+            const descEquip = document.getElementById('ladderDesc').value;
+            const capacidade = document.getElementById('ladderCapacity').value;
+            const tstFinal = getSelectedTSTName();
+
+            let dataFormatada = inspDate;
+            if (inspDate.includes('-')) {
+                const [y, m, d] = inspDate.split('-');
+                dataFormatada = `${d}/${m}/${y}`;
+            }
+
+            const defectItems = [];
+            const allEvidence = [];
+
+            // Fotos mandatórias entram na lista de evidências periciais
+            allEvidence.push({ src: fotoPlaquetaBase64, label: 'Plaqueta de Identificação' });
+            allEvidence.push({ src: fotoEscadaCompletaBase64, label: 'Vista Geral da Escada' });
+
+            const isAvariaPatrimonio = document.querySelector('input[name="avaria_patrimonio"]:checked')?.value === 'sim';
+            const descPatrimonioTexto = isAvariaPatrimonio ? (document.getElementById('desc_patrimonio').value.trim() || 'Ausência ou dano severo na identificação física/rastreabilidade do lote.') : '';
+            if (isAvariaPatrimonio) {
+                defectItems.push(`<strong>Patrimônio / Lote (${lote}):</strong> ${descPatrimonioTexto}`);
+                statePhotos.patrimonio.forEach((src, i) => allEvidence.push({ src, label: `Patrimônio - Dano ${i+1}` }));
+            }
+
+            const isAvariaDegraus = document.querySelector('input[name="avaria_degraus"]:checked')?.value === 'sim';
+            const qtdDegrausTexto = document.getElementById('qtd_degraus_avariados').value || '1';
+            const descDegrausTexto = isAvariaDegraus ? (document.getElementById('desc_degraus').value.trim() || 'Deformação estrutural, trincas ou folga nos rebites dos degraus.') : '';
+            if (isAvariaDegraus) {
+                defectItems.push(`<strong>Degraus (${qtdDegrausTexto} de 20 danificados):</strong> ${descDegrausTexto}`);
+                statePhotos.degraus.forEach((src, i) => allEvidence.push({ src, label: `Degraus - Dano ${i+1}` }));
+            }
+
+            const isAvariaMontantes = document.querySelector('input[name="avaria_montantes"]:checked')?.value === 'sim';
+            const descMontantesTexto = isAvariaMontantes ? (document.getElementById('desc_montantes').value.trim() || 'Fissuras, delaminação de fibra de vidro ou perda de rigidez/isolamento.') : '';
+            if (isAvariaMontantes) {
+                defectItems.push(`<strong>Montantes de Fibra de Vidro:</strong> ${descMontantesTexto}`);
+                statePhotos.montantes.forEach((src, i) => allEvidence.push({ src, label: `Montantes - Dano ${i+1}` }));
+            }
+
+            const signatureImg = !isCanvasBlank(canvas) ? canvas.toDataURL() : '';
+            const numeroInspecao = await gerarProximoNumeroInspecao();
+
+            const signatureBlockHtml = `
+                <div class="doc-signature-single-wrap">
+                    <div class="doc-sign-single-box">
+                        ${signatureImg ? `<img src="${signatureImg}" class="sign-preview-img" alt="Assinatura TST">` : '<div style="height:44px;"></div>'}
+                        <strong style="font-size:8.8pt; color: var(--navy-900);">${escapeHtml(tstFinal)}</strong><br>
+                        <span>Técnico de Segurança do Trabalho — SESMT Responsável</span><br>
+                        <span style="color: var(--gray-700); font-size: 7.2pt;">Inspeção Pericial realizada em: ${dataFormatada} às ${inspTime}</span>
+                    </div>
+                </div>
+            `;
+
+            let page1Photos = allEvidence.slice(0, 2);
+            let page2Photos = allEvidence.slice(2);
+            const totalPages = page2Photos.length > 0 ? 2 : 1;
+
+            let html = `
+                <div class="doc-page">
+                    <div class="doc-header">
+                        <div class="doc-brand">
+                            <div class="doc-brand-icon">
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M19 3L5 21M19 7L5 7M19 12L5 12M19 17L5 17"/></svg>
+                            </div>
+                            <div class="doc-title-area">
+                                <h2>LAUDO TÉCNICO DE REPROVAÇÃO</h2>
+                                <p>INSPEÇÃO PERICIAL DE ESCADA DE EXTENSÃO</p>
+                            </div>
+                        </div>
+                        <div style="text-align: right; font-size: 7.2pt; color: #334155;">
+                            <p><strong>Nº REGISTRO:</strong> ${numeroInspecao}</p>
+                            <p><strong>LOTE:</strong> ${escapeHtml(lote)} | <strong>DOC:</strong> ${escapeHtml(docNum)}</p>
+                            <p><strong>DATA:</strong> ${dataFormatada} às ${inspTime}</p>
+                            <p style="font-weight:700; color:var(--navy-900);">PÁGINA 1 DE ${totalPages}</p>
+                        </div>
+                    </div>
+
+                    <div class="doc-reproval-banner">
+                        STATUS DA INSPEÇÃO: ESCADA REPROVADA
+                    </div>
+
+                    <div class="doc-section-title">1. Dados Cadastrais e Rastreabilidade da Escada (Inventário)</div>
+                    <table class="doc-table">
+                        <tr>
+                            <th>Nº do Lote</th>
+                            <td><strong>${escapeHtml(lote)}</strong></td>
+                            <th>Nº Documento</th>
+                            <td>${escapeHtml(docNum)}</td>
+                        </tr>
+                        <tr>
+                            <th>Descrição</th>
+                            <td>${escapeHtml(descEquip)}</td>
+                            <th>Capacidade / Degraus</th>
+                            <td>${capacidade} • Total 20 Degraus</td>
+                        </tr>
+                        <tr>
+                            <th>Colaborador / Executor</th>
+                            <td>${escapeHtml(executor)} (RE: ${escapeHtml(re)})</td>
+                            <th>Cargo do Executor</th>
+                            <td>${escapeHtml(cargo)}</td>
+                        </tr>
+                        <tr>
+                            <th>Centro de Custo</th>
+                            <td>${escapeHtml(cc)}</td>
+                            <th>Data Lançamento</th>
+                            <td>${escapeHtml(lancamento)}</td>
+                        </tr>
+                        <tr>
+                            <th>Base Operacional</th>
+                            <td>${escapeHtml(base)}</td>
+                            <th>Endereço da Base</th>
+                            <td>${escapeHtml(endereco)}</td>
+                        </tr>
+                    </table>
+
+                    <div class="doc-section-title">2. Referências Normativas Aplicáveis</div>
+                    <div class="doc-quote-box">
+                        Avaliação em conformidade com: <strong>ABNT NBR 16308</strong> (Escadas Portáteis - Critérios de Descarte), <strong>NR-35</strong> (Trabalho em Altura - Equipamentos de Acesso), <strong>NR-10</strong> (Segurança em Eletricidade - Rigidez Dielétrica da Fibra de Vidro) e <strong>NR-6</strong> (EPI).
+                    </div>
+
+                    <div class="doc-section-title">3. Parecer Técnico Pericial Automático</div>
+                    <div class="doc-quote-box">
+                        "Durante a inspeção foram identificadas não conformidades que comprometem a segurança, estabilidade e integridade estrutural da escada extensível. Em conformidade com os critérios de inspeção estabelecidos pela ABNT NBR 16308 e requisitos das Normas Regulamentadoras aplicáveis, o equipamento está <strong>REPROVADO</strong> para utilização."
+                    </div>
+
+                    <div class="doc-section-title">4. Detalhamento Consolidado das Não Conformidades Identificadas</div>
+                    <ul class="doc-defects-list">
+                        ${defectItems.map(it => `<li>${it}</li>`).join('')}
+                    </ul>
+
+                    <div class="doc-section-title">5. Conclusão Técnica e Destinação Imediata</div>
+                    <div class="doc-quote-box" style="border-left-color: var(--navy-900);">
+                        "Com base nos resultados obtidos durante a inspeção, a escada deverá ser retirada imediatamente de uso, identificada como <strong>NÃO UTILIZAR</strong> e encaminhada para descarte, substituição ou avaliação técnica especializada."
+                    </div>
+            `;
+
+            if (page1Photos.length > 0) {
+                html += `
+                    <div class="doc-section-title">6. Registro Fotográfico das Evidências de Avaria</div>
+                    <div class="doc-photo-grid" style="grid-template-columns: repeat(2, 1fr);">
+                        ${page1Photos.map(p => `
+                            <div class="doc-photo-item">
+                                <img src="${p.src}" alt="${p.label}" style="height: 235px;">
+                                <span>${p.label}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            }
+
+            if (page2Photos.length === 0) {
+                html += signatureBlockHtml;
+            }
+            html += `</div>`;
+
+            if (page2Photos.length > 0) {
+                html += `
+                    <div class="screen-page-divider">--- PÁGINA 2: CONTINUAÇÃO DO REGISTRO FOTOGRÁFICO & ASSINATURA ---</div>
+                    <div class="doc-page">
+                        <div class="doc-header">
+                            <div class="doc-brand">
+                                <div class="doc-brand-icon" style="width:34px; height:34px; font-size:1rem;">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M19 3L5 21M19 7L5 7M19 12L5 12M19 17L5 17"/></svg>
+                                </div>
+                                <div class="doc-title-area">
+                                    <h2 style="font-size:0.95rem;">ANEXO FOTOGRÁFICO DE EVIDÊNCIAS DE AVARIAS</h2>
+                                    <p style="font-size:0.68rem;">COMPLEMENTO TÉCNICO PERICIAL — LAUDO DE REPROVAÇÃO</p>
+                                </div>
+                            </div>
+                            <div style="text-align: right; font-size: 7.2pt; color: #334155;">
+                                <p><strong>LOTE:</strong> ${escapeHtml(lote)} | <strong>DOC:</strong> ${escapeHtml(docNum)}</p>
+                                <p style="font-weight:700; color:var(--navy-900);">PÁGINA 2 DE 2</p>
+                            </div>
+                        </div>
+
+                        <div class="doc-section-title" style="margin-top:0.4rem;">6. Registro Fotográfico Detalhado das Evidências (Continuação)</div>
+                        <div class="doc-photo-grid" style="grid-template-columns: repeat(2, 1fr);">
+                            ${page2Photos.map(p => `
+                                <div class="doc-photo-item">
+                                    <img src="${p.src}" alt="${p.label}" style="height:230px;">
+                                    <span>${p.label}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                        ${signatureBlockHtml}
+                    </div>
+                `;
+            }
+
+            document.getElementById('printableReportArea').innerHTML = html;
+            document.getElementById('reportModal').style.display = 'block';
+
+            // REGISTRO NO HISTÓRICO PERICIAL
+            const registro = {
+                id: 'INSP_' + Date.now(),
+                numeroInspecao: numeroInspecao,
+                dataInspecao: dataFormatada,
+                horaInspecao: inspTime,
+                statusInspecao: 'REPROVADA',
+                lote: lote,
+                documento: docNum,
+                base: base,
+                executor: executor,
+                cargo: cargo,
+                RE: re,
+                centroCusto: cc,
+                tstResponsavel: tstFinal,
+                statusPatrimonial: 'REPROVADA',
+                fotoPlaqueta: fotoPlaquetaBase64,
+                fotoEscadaCompleta: fotoEscadaCompletaBase64,
+                fotosPatrimonio: [...statePhotos.patrimonio],
+                fotosDegraus: [...statePhotos.degraus],
+                fotosMontantes: [...statePhotos.montantes],
+                assinaturaDigital: signatureImg,
+                htmlLaudoCompleto: html,
+                dataRegistro: new Date().toISOString(),
+                historicoAlmoxarifado: [
+                    { data: dataFormatada, movimentacao: 'Reprovada na Inspeção', obs: 'Equipamento não conforme retirado de operação.', usuario: tstFinal }
+                ]
+            };
+
+            await salvarInspecaoDB(registro);
+        }
+
+        function closeReportModal() {
+            document.getElementById('reportModal').style.display = 'none';
+        }
+
+        function triggerNativePdfExport() {
+            const lote = document.getElementById('ladderPatrimonio').value.trim() || document.getElementById('searchLote').value.trim() || 'SEM_LOTE';
+            const originalTitle = document.title;
+            document.title = `Laudo_Inspecao_Escada_LOTE_${lote}`;
+            window.print();
+            setTimeout(() => { document.title = originalTitle; }, 1000);
+        }
+
+        /* ==========================================================================
+           MÓDULO BANCO DE INSPEÇÕES & DASHBOARD EXECUTIVO
+           ========================================================================== */
+        async function abrirBancoInspecoes() {
+            document.getElementById('bancoInspecoesModal').style.display = 'flex';
+            await carregarDadosBancoExecutivo();
+        }
+
+        function fecharBancoInspecoes() {
+            document.getElementById('bancoInspecoesModal').style.display = 'none';
+        }
+
+        async function carregarDadosBancoExecutivo() {
+            todasInspecoesCache = await carregarTodasInspecoesDB();
+            todasInspecoesCache.sort((a,b) => new Date(b.dataRegistro || 0) - new Date(a.dataRegistro || 0));
+
+            // Indicadores Executivos
+            const totalInventario = inventoryMap.size > 0 ? inventoryMap.size : defaultInventory.length;
+            const inspecionadas = todasInspecoesCache.length;
+            const cobertura = totalInventario > 0 ? Math.round((inspecionadas / totalInventario) * 100) : 0;
+
+            let aptas = 0, reprovadas = 0, bloqueadas = 0, descartadas = 0;
+            let mDegraus = 0, mMontantes = 0, mPatrimonio = 0;
+
+            todasInspecoesCache.forEach(i => {
+                const st = (i.statusPatrimonial || (i.statusInspecao === 'APROVADA' ? 'APTA' : 'REPROVADA')).toUpperCase();
+                if (st === 'APTA') aptas++;
+                else if (st === 'REPROVADA') reprovadas++;
+                else if (st === 'BLOQUEADA') bloqueadas++;
+                else if (st === 'DESCARTADA') descartadas++;
+
+                if (i.fotosDegraus?.length > 0) mDegraus++;
+                if (i.fotosMontantes?.length > 0) mMontantes++;
+                if (i.fotosPatrimonio?.length > 0) mPatrimonio++;
+            });
+
+            document.getElementById('kpiInventariadas').textContent = totalInventario.toLocaleString('pt-BR');
+            document.getElementById('kpiInspecionadas').textContent = inspecionadas.toLocaleString('pt-BR');
+            document.getElementById('kpiCobertura').textContent = `${cobertura}%`;
+            document.getElementById('kpiAptas').textContent = aptas.toLocaleString('pt-BR');
+            document.getElementById('kpiReprovadas').textContent = reprovadas.toLocaleString('pt-BR');
+            document.getElementById('kpiBloqueadas').textContent = bloqueadas.toLocaleString('pt-BR');
+
+            // Barras de Progresso
+            const totalFrota = inspecionadas || 1;
+            const pctApt = Math.round((aptas / totalFrota) * 100);
+            const pctRep = Math.round((reprovadas / totalFrota) * 100);
+            const pctBloq = Math.round((bloqueadas / totalFrota) * 100);
+            const pctDesc = Math.round((descartadas / totalFrota) * 100);
+
+            document.getElementById('pctAptas').textContent = `${pctApt}% (${aptas})`;
+            document.getElementById('barAptas').style.width = `${pctApt}%`;
+            document.getElementById('pctReprovadas').textContent = `${pctRep}% (${reprovadas})`;
+            document.getElementById('barReprovadas').style.width = `${pctRep}%`;
+            document.getElementById('pctBloqueadas').textContent = `${pctBloq}% (${bloqueadas})`;
+            document.getElementById('barBloqueadas').style.width = `${pctBloq}%`;
+            document.getElementById('pctDescartadas').textContent = `${pctDesc}% (${descartadas})`;
+            document.getElementById('barDescartadas').style.width = `${pctDesc}%`;
+
+            const maxMotivos = Math.max(mDegraus, mMontantes, mPatrimonio, 1);
+            document.getElementById('qtdMotivoDegraus').textContent = `${mDegraus} ocorrências`;
+            document.getElementById('barMotivoDegraus').style.width = `${Math.round((mDegraus / maxMotivos) * 100)}%`;
+            document.getElementById('qtdMotivoMontantes').textContent = `${mMontantes} ocorrências`;
+            document.getElementById('barMotivoMontantes').style.width = `${Math.round((mMontantes / maxMotivos) * 100)}%`;
+            document.getElementById('qtdMotivoPatrimonio').textContent = `${mPatrimonio} ocorrências`;
+            document.getElementById('barMotivoPatrimonio').style.width = `${Math.round((mPatrimonio / maxMotivos) * 100)}%`;
+
+            // Tabela Principal
+            renderizarTabelaExecutiva(todasInspecoesCache);
+        }
+
+        function renderizarTabelaExecutiva(lista) {
+            const tbody = document.getElementById('bancoTableBody');
+            tbody.innerHTML = '';
+
+            if (lista.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:2rem; color:var(--gray-500);">Nenhuma inspeção arquivada.</td></tr>`;
+                return;
+            }
+
+            lista.forEach(item => {
+                const tr = document.createElement('tr');
+                const isAprov = item.statusInspecao === 'APROVADA';
+                const stPat = item.statusPatrimonial || (isAprov ? 'APTA' : 'REPROVADA');
+
+                let badgePatClass = 'aprovada';
+                if (stPat === 'REPROVADA') badgePatClass = 'reprovada';
+                else if (stPat === 'BLOQUEADA') badgePatClass = 'bloqueada';
+                else if (stPat === 'DESCARTADA') badgePatClass = 'descartada';
+
+                const totalEvidencias = (item.fotoPlaqueta ? 1 : 0) + (item.fotoEscadaCompleta ? 1 : 0) +
+                                        (item.fotosPatrimonio?.length || 0) + (item.fotosDegraus?.length || 0) + (item.fotosMontantes?.length || 0);
+
+                tr.innerHTML = `
+                    <td><strong>${escapeHtml(item.dataInspecao)}</strong><br><small style="color:var(--gray-500);">${escapeHtml(item.horaInspecao || '')}</small></td>
+                    <td>
+                        <strong style="color:var(--navy-700); cursor:pointer; text-decoration:underline;" onclick="abrirProntuarioEscada('${item.id}')">
+                            LOTE ${escapeHtml(item.lote)}
+                        </strong><br>
+                        <small style="color:var(--gray-500);">${escapeHtml(item.documento || '-')}</small>
+                    </td>
+                    <td><span class="status-badge ${isAprov ? 'aprovada' : 'reprovada'}">${escapeHtml(item.statusInspecao)}</span></td>
+                    <td><span class="status-badge ${badgePatClass}">${escapeHtml(stPat)}</span></td>
+                    <td>${escapeHtml(item.base || '-')}</td>
+                    <td><strong>${totalEvidencias} foto(s)</strong></td>
+                    <td style="text-align: center;">
+                        <button type="button" class="btn-lupa" title="Abrir Prontuário Completo" onclick="abrirProntuarioEscada('${item.id}')">
+                            🔍
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        /* ==========================================================================
+           PRONTUÁRIO ELETRÔNICO DO ATIVO (5 ABAS COMPLETAS)
+           ========================================================================== */
+        function abrirProntuarioEscada(id) {
+            prontuarioAtivo = todasInspecoesCache.find(i => i.id === id);
+            if (!prontuarioAtivo) return;
+
+            document.getElementById('prontuarioTitle').textContent = `Prontuário da Escada — LOTE ${prontuarioAtivo.lote}`;
+            document.getElementById('prontuarioSub').textContent = `Registro: ${prontuarioAtivo.numeroInspecao || prontuarioAtivo.id} • Base: ${prontuarioAtivo.base}`;
+
+            // Verificação de Reincidência no Lote
+            const historicoLote = todasInspecoesCache.filter(i => String(i.lote).trim().toUpperCase() === String(prontuarioAtivo.lote).trim().toUpperCase());
+            const banner = document.getElementById('prontuarioReincidenciaBanner');
+
+            if (historicoLote.length > 1) {
+                const nAprov = historicoLote.filter(i => i.statusInspecao === 'APROVADA').length;
+                const nReprov = historicoLote.filter(i => i.statusInspecao === 'REPROVADA').length;
+                banner.style.display = 'block';
+                banner.innerHTML = `
+                    ⚠️ <strong>ATENÇÃO — REINCIDÊNCIA PATRIMONIAL DETECTADA:</strong><br>
+                    Esta escada possui <strong>${historicoLote.length} inspeções registradas</strong> (${nAprov} aprovação(ões) e ${nReprov} reprovação(ões)).
+                `;
+            } else {
+                banner.style.display = 'none';
+            }
+
+            // ABA 1: Identificação
+            document.getElementById('pLote').value = prontuarioAtivo.lote || '';
+            document.getElementById('pDoc').value = prontuarioAtivo.documento || '';
+            document.getElementById('pNumInspecao').value = prontuarioAtivo.numeroInspecao || '-';
+            document.getElementById('pExecutor').value = prontuarioAtivo.executor || '';
+            document.getElementById('pRE').value = prontuarioAtivo.RE || '';
+            document.getElementById('pCC').value = prontuarioAtivo.centroCusto || '';
+            document.getElementById('pBase').value = prontuarioAtivo.base || '';
+            document.getElementById('pStatusPatrimonialSelect').value = prontuarioAtivo.statusPatrimonial || (prontuarioAtivo.statusInspecao === 'APROVADA' ? 'APTA' : 'REPROVADA');
+
+            document.getElementById('pImgPlaqueta').src = prontuarioAtivo.fotoPlaqueta || '';
+            document.getElementById('pImgEscada').src = prontuarioAtivo.fotoEscadaCompleta || '';
+
+            // ABA 2: Histórico de Inspeções deste Lote
+            const listaHist = document.getElementById('pListaHistorico');
+            listaHist.innerHTML = '';
+            historicoLote.forEach(h => {
+                const div = document.createElement('div');
+                div.style.padding = '0.8rem';
+                div.style.borderBottom = '1px solid var(--gray-200)';
+                div.innerHTML = `
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <strong>${escapeHtml(h.dataInspecao)} às ${escapeHtml(h.horaInspecao || '')}</strong>
+                        <span class="status-badge ${h.statusInspecao === 'APROVADA' ? 'aprovada' : 'reprovada'}">${escapeHtml(h.statusInspecao)}</span>
+                    </div>
+                    <div style="font-size:0.78rem; color:var(--gray-700); margin-top:0.25rem;">
+                        TST: ${escapeHtml(h.tstResponsavel || '-')} | Executor: ${escapeHtml(h.executor || '-')} | Base: ${escapeHtml(h.base || '-')}
+                    </div>
+                `;
+                listaHist.appendChild(div);
+            });
+
+            // ABA 3: Galeria de Evidências
+            const galeria = document.getElementById('pGaleriaEvidencias');
+            galeria.innerHTML = '';
+            const fotosArray = [];
+            if (prontuarioAtivo.fotoPlaqueta) fotosArray.push({ src: prontuarioAtivo.fotoPlaqueta, label: 'Foto Plaqueta' });
+            if (prontuarioAtivo.fotoEscadaCompleta) fotosArray.push({ src: prontuarioAtivo.fotoEscadaCompleta, label: 'Foto Escada' });
+            (prontuarioAtivo.fotosPatrimonio || []).forEach(f => fotosArray.push({ src: f, label: 'Avaria Patrimônio' }));
+            (prontuarioAtivo.fotosDegraus || []).forEach(f => fotosArray.push({ src: f, label: 'Avaria Degraus' }));
+            (prontuarioAtivo.fotosMontantes || []).forEach(f => fotosArray.push({ src: f, label: 'Avaria Montantes' }));
+
+            fotosArray.forEach(img => {
+                const box = document.createElement('div');
+                box.className = 'doc-photo-item';
+                box.innerHTML = `<img src="${img.src}" style="height:150px;"><span>${img.label}</span>`;
+                galeria.appendChild(box);
+            });
+
+            // ABA 4: Laudo Original Renderizado
+            document.getElementById('pLaudoOriginalHtml').innerHTML = prontuarioAtivo.htmlLaudoCompleto || '<p>Laudo arquivado não disponível.</p>';
+
+            // ABA 5: Timeline de Rastreabilidade e Almoxarifado
+            renderizarTimelineRastreabilidade(prontuarioAtivo);
+
+            switchProntuarioTab(0);
+            document.getElementById('prontuarioModal').style.display = 'block';
+        }
+
+        function fecharProntuario() {
+            document.getElementById('prontuarioModal').style.display = 'none';
+        }
+
+        function switchProntuarioTab(idx) {
+            const tabs = document.querySelectorAll('.tab-btn');
+            const contents = document.querySelectorAll('.tab-content');
+            tabs.forEach((t, i) => {
+                if (i === idx) t.classList.add('active');
+                else t.classList.remove('active');
+            });
+            contents.forEach((c, i) => {
+                if (i === idx) c.classList.add('active');
+                else c.classList.remove('active');
+            });
+        }
+
+        function renderizarTimelineRastreabilidade(item) {
+            const box = document.getElementById('pTimelineBox');
+            box.innerHTML = '';
+
+            const timeline = [];
+            // Evento 1: Inventário original
+            const inv = inventoryMap.get(item.lote);
+            if (inv && inv.lancamento) {
+                timeline.push({ data: inv.lancamento, title: 'Entrada no Inventário da Empresa', desc: `Base: ${inv.base || item.base} • CC: ${inv.cc}`, nodeClass: 'node' });
+            }
+
+            // Evento 2: Inspeção atual
+            timeline.push({
+                data: item.dataInspecao,
+                title: `Inspeção Técnica: ${item.statusInspecao}`,
+                desc: `Registro ${item.numeroInspecao || item.id} emitido por ${item.tstResponsavel}`,
+                nodeClass: item.statusInspecao === 'APROVADA' ? 'success' : 'danger'
+            });
+
+            // Eventos do Almoxarifado
+            (item.historicoAlmoxarifado || []).forEach(m => {
+                timeline.push({
+                    data: m.data,
+                    title: m.movimentacao,
+                    desc: `${m.obs || ''} (${m.usuario || 'Almoxarifado'})`,
+                    nodeClass: 'node'
+                });
+            });
+
+            timeline.forEach(e => {
+                const div = document.createElement('div');
+                div.className = 'timeline-entry';
+                div.innerHTML = `
+                    <div class="timeline-node ${e.nodeClass}"></div>
+                    <strong style="font-size:0.85rem; color:var(--navy-900);">${escapeHtml(e.data)} — ${escapeHtml(e.title)}</strong>
+                    <div style="font-size:0.76rem; color:var(--gray-700); margin-top:0.15rem;">${escapeHtml(e.desc)}</div>
+                `;
+                box.appendChild(div);
+            });
+        }
+
+        async function atualizarStatusPatrimonialPeloProntuario() {
+            if (!prontuarioAtivo) return;
+            const novoStatus = document.getElementById('pStatusPatrimonialSelect').value;
+            prontuarioAtivo.statusPatrimonial = novoStatus;
+
+            if (!prontuarioAtivo.historicoAlmoxarifado) prontuarioAtivo.historicoAlmoxarifado = [];
+            prontuarioAtivo.historicoAlmoxarifado.push({
+                data: new Date().toLocaleDateString('pt-BR'),
+                movimentacao: `Status alterado para: ${novoStatus}`,
+                obs: 'Atualização direta no Prontuário Eletrônico.',
+                usuario: usuarioLogado ? usuarioLogado.nome : 'Gestor'
+            });
+
+            await salvarInspecaoDB(prontuarioAtivo);
+            await carregarDadosBancoExecutivo();
+            renderizarTimelineRastreabilidade(prontuarioAtivo);
+            alert(`Status patrimonial atualizado para "${novoStatus}" com sucesso.`);
+        }
+
+        async function adicionarMovimentacaoAlmoxarifado() {
+            if (!prontuarioAtivo) return;
+            const dt = document.getElementById('almoxDataMov').value;
+            const tipo = document.getElementById('almoxTipoMov').value;
+            const obs = document.getElementById('almoxObs').value.trim();
+
+            let dataFormatada = dt;
+            if (dt.includes('-')) {
+                const [y, m, d] = dt.split('-');
+                dataFormatada = `${d}/${m}/${y}`;
+            }
+
+            if (!prontuarioAtivo.historicoAlmoxarifado) prontuarioAtivo.historicoAlmoxarifado = [];
+            prontuarioAtivo.historicoAlmoxarifado.push({
+                data: dataFormatada,
+                movimentacao: tipo,
+                obs: obs || 'Sem observação complementar.',
+                usuario: usuarioLogado ? usuarioLogado.nome : 'Almoxarifado'
+            });
+
+            // Atualiza status patrimonial correspondente se for bloqueio ou descarte
+            if (tipo.includes('Bloqueada')) prontuarioAtivo.statusPatrimonial = 'BLOQUEADA';
+            if (tipo.includes('Liberada')) prontuarioAtivo.statusPatrimonial = 'APTA';
+            if (tipo.includes('Descarte')) prontuarioAtivo.statusPatrimonial = 'DESCARTADA';
+            if (tipo.includes('Manutenção')) prontuarioAtivo.statusPatrimonial = 'EM MANUTENÇÃO';
+
+            await salvarInspecaoDB(prontuarioAtivo);
+            await carregarDadosBancoExecutivo();
+
+            renderizarTimelineRastreabilidade(prontuarioAtivo);
+            document.getElementById('almoxObs').value = '';
+            alert("Movimentação registrada com sucesso na Rastreabilidade do ativo.");
+        }
+
+        /* EXPORTAÇÃO COMPLETA PARA EXCEL */
+        function exportarHistoricoExcel() {
+            if (todasInspecoesCache.length === 0) {
+                alert("Não há dados para exportação.");
+                return;
+            }
+
+            const dados = todasInspecoesCache.map(i => ({
+                "Nº Inspeção": i.numeroInspecao || i.id,
+                "Data": i.dataInspecao,
+                "Hora": i.horaInspecao || '',
+                "Lote": i.lote,
+                "Documento": i.documento || '',
+                "Status Inspeção": i.statusInspecao,
+                "Status Patrimonial": i.statusPatrimonial || (i.statusInspecao === 'APROVADA' ? 'APTA' : 'REPROVADA'),
+                "Base": i.base || '',
+                "Executor": i.executor || '',
+                "RE": i.RE || '',
+                "Centro de Custo": i.centroCusto || '',
+                "TST Responsável": i.tstResponsavel || '',
+                "Data Registro": i.dataRegistro || ''
+            }));
+
+            const ws = XLSX.utils.json_to_sheet(dados);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Histórico Geral");
+            XLSX.writeFile(wb, "Historico_Inspecoes_Escadas.xlsx");
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str).replace(/[&<>'"]/g, tag => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                "'": '&#39;',
+                '"': '&quot;'
+            }[tag] || tag));
+        }
+    </script>
+</body>
+</html>
+
